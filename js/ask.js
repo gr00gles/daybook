@@ -306,11 +306,60 @@ export const SIGN_IN = { claude: 'https://claude.ai/login', chatgpt: 'https://ch
 const frameUrl = (engine, q) =>
   engine === 'chatgpt' ? siteUrl(engine, q) : `https://${HOSTS[engine]}/${engine === 'claude' ? 'new' : 'app'}#daybook-q=${encodeURIComponent(q)}`;
 
-// Buttons to sign in to each site, for Settings and first-run setup.
+// Buttons to sign in to each site, for Settings and first-run setup. watchAiSignIns turns each
+// into "Signed in" once Chrome holds that site's sign-in cookie.
+const signInButton = (k, on) =>
+  on
+    ? `<a class="btn small ai-on" href="https://${HOSTS[k]}/" target="_blank" rel="noopener" title="Open ${esc(PROVIDERS[k].site)}">${aiMark(k)}${CHECK}Signed in to ${esc(PROVIDERS[k].label)}</a>`
+    : `<a class="btn small" href="${esc(SIGN_IN[k])}" target="_blank" rel="noopener">${aiMark(k)}Sign in to ${esc(PROVIDERS[k].label)}</a>`;
 export const aiSignIns = () =>
   `<div class="row-actions ai-signins">${Object.keys(HOSTS)
-    .map((k) => `<a class="btn small" href="${esc(SIGN_IN[k])}" target="_blank" rel="noopener">${aiMark(k)}Sign in to ${esc(PROVIDERS[k].label)}</a>`)
+    .map((k) => `<span data-ai-signin="${k}">${signInButton(k, false)}</span>`)
     .join('')}</div>`;
+
+const CHECK = '<svg class="ok-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+// The cookie each site keeps while you're signed in (Gemini: your Google account's).
+const SESSION = {
+  claude: /^sessionKey$/,
+  chatgpt: /^__Secure-next-auth\.session-token(\.\d+)?$/,
+  gemini: /^(__Secure-1PSID|SID)$/,
+};
+const COOKIE_DOMAINS = /(^|\.)(claude\.ai|chatgpt\.com|google\.com)$/;
+
+async function signedIn(k) {
+  const list = await chrome.cookies.getAll({ url: `https://${HOSTS[k]}/` });
+  return list.some((c) => SESSION[k].test(c.name) && c.value && (!c.expirationDate || c.expirationDate * 1000 > Date.now()));
+}
+
+// Shows which sites you're signed in to, inside `root`, and keeps it current while it's open.
+export function watchAiSignIns(root) {
+  if (!chrome.cookies || !root) return;
+  const paint = async () => {
+    for (const el of root.querySelectorAll('[data-ai-signin]')) {
+      const k = el.dataset.aiSignin;
+      const on = await signedIn(k).catch(() => false);
+      if (el.dataset.on !== String(on)) {
+        el.dataset.on = String(on);
+        el.innerHTML = signInButton(k, on);
+      }
+    }
+  };
+  let timer = 0;
+  const changed = ({ cookie }) => {
+    if (!root.isConnected) return stop();
+    if (!COOKIE_DOMAINS.test(cookie.domain)) return;
+    clearTimeout(timer);
+    timer = setTimeout(paint, 300);
+  };
+  const focused = () => (root.isConnected ? paint() : stop());
+  const stop = () => {
+    chrome.cookies.onChanged.removeListener(changed);
+    window.removeEventListener('focus', focused);
+  };
+  chrome.cookies.onChanged.addListener(changed);
+  window.addEventListener('focus', focused);
+  paint();
+}
 
 let myTab = null;
 chrome.tabs?.getCurrent?.().then((t) => (myTab = t?.id ?? null)).catch(() => {});

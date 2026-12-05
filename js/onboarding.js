@@ -4,7 +4,7 @@ import { $, esc } from './util.js';
 import { saveSettings, NEWS_TOPICS } from './settings.js';
 import { googleConfigured } from './gauth.js';
 import { mountGoogle, mountGmail, mountOutlook, mountLocation } from './setup-ui.js';
-import { aiSignIns } from './ask.js';
+import { aiSignIns, watchAiSignIns } from './ask.js';
 
 const STEPS = ['welcome', 'google', 'outlook', 'ai', 'yours'];
 const LABELS = { google: 'Google', outlook: 'Outlook', ai: 'AI', yours: 'Your page' };
@@ -72,7 +72,7 @@ function body() {
       return `
         <h1 class="wiz-title">Sign in to Claude, ChatGPT and Gemini</h1>
         <p class="wiz-lede">Click the circle at the start of the search box to ask one of them. The answer drops down right there, from the AI’s own site, using your own account and plan. Skip the ones you don’t use.</p>
-        <div class="wiz-heads-up"><p>Each button opens the site in a new tab. Sign in there, then come back to this tab. If you’re already signed in, there’s nothing to do.</p></div>
+        <div class="wiz-heads-up"><p>Each button opens the site in a new tab. Sign in there, then come back to this tab. Sites you’re already signed in to show a check mark.</p></div>
         ${aiSignIns()}`;
     case 'yours':
       return `
@@ -115,6 +115,8 @@ function render() {
     mountGmail($('#wiz-gmail'), draft, save);
   } else if (id === 'outlook') {
     mountOutlook($('#wiz-outlook'), draft, save);
+  } else if (id === 'ai') {
+    watchAiSignIns(dlg.querySelector('.ai-signins'));
   } else if (id === 'yours') {
     mountLocation($('#wiz-location'), draft, save);
   }

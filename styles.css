@@ -3242,3 +3242,7 @@ dialog[open]::backdrop { opacity: 1; }
   .co-layout, .co-grid { grid-template-columns: minmax(0, 1fr); }
   .co-side { position: static; }
 }
+
+/* Settings and setup: a site you're signed in to (js/ask.js watchAiSignIns). */
+.btn.ai-on { border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.btn.ai-on .ok-icon { width: 16px; height: 16px; color: var(--good); }
