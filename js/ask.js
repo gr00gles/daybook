@@ -318,7 +318,8 @@ export const aiSignIns = () =>
     .join('')}</div>`;
 
 const CHECK = '<svg class="ok-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-// The cookie each site keeps while you're signed in (Gemini: your Google account's).
+// The cookie each site keeps while you're signed in (Gemini: your Google account's, set on
+// google.com, which Chrome shows only with the https://google.com/* host permission).
 const SESSION = {
   claude: /^sessionKey$/,
   chatgpt: /^__Secure-next-auth\.session-token(\.\d+)?$/,
