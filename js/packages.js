@@ -464,16 +464,52 @@ const dateParts = (t) => ({
   date: new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
 });
 
+// Amazon's picture of a product by its id (ASIN), from its /dp/ link. For a product without
+// one, Amazon sends a blank 1×1 picture: pictureFailed puts the logo or a box in its place.
+const ASIN_PIC = /^https:\/\/images-na\.ssl-images-amazon\.com\/images\/P\//;
+function asinPicture(link) {
+  const asin = (link || '').match(/\/dp\/([A-Z0-9]{10})$/)?.[1];
+  return asin ? `https://images-na.ssl-images-amazon.com/images/P/${asin}.01._SCLZZZZZZZ_.jpg` : '';
+}
+const picImg = (src) => `<img src="${esc(safeUrl(src))}" alt="" loading="lazy" referrerpolicy="no-referrer"${ASIN_PIC.test(src) ? ' data-asin-pic' : ''}>`;
+const amazonLogo = () => logoUrl('amazon.com');
+
+// A picture by product id that didn't come: in a box of several, it drops out; alone, the
+// Amazon logo takes its place (the card) or a box (the Deliveries page).
+function pictureFailed(img) {
+  const box = img.closest('.pkg-thumb');
+  if (box?.classList.contains('cycle') && box.querySelectorAll('img').length > 1) {
+    const wasOn = img.classList.contains('on');
+    img.remove();
+    if (wasOn) box.querySelector('img')?.classList.add('on');
+    if (box.querySelectorAll('img').length === 1) box.classList.remove('cycle');
+  } else if (box) {
+    const logo = amazonLogo();
+    box.className = logo ? 'pkg-thumb logo' : 'pkg-thumb';
+    box.innerHTML = logo ? `<img src="${esc(logo)}" alt="" width="32" height="32" referrerpolicy="no-referrer">` : icon('box');
+  } else {
+    img.outerHTML = `<span class="dt-nopic">${icon('box')}</span>`;
+  }
+}
+for (const type of ['load', 'error']) {
+  document.addEventListener(
+    type,
+    (e) => {
+      const img = e.target;
+      if (img instanceof HTMLImageElement && img.hasAttribute('data-asin-pic') && (type === 'error' || img.naturalWidth <= 2)) pictureFailed(img);
+    },
+    true,
+  );
+}
+
 // A box with pictures of several things in it shows each in turn (see cycleThumbs).
 function thumb(d) {
   const pics = (d.images || []).filter(Boolean);
   if (pics.length > 1) {
     cycleThumbs();
-    return `<span class="pkg-thumb photo cycle">${pics
-      .map((src, i) => `<img${i ? '' : ' class="on"'} src="${esc(safeUrl(src))}" alt="" loading="lazy" referrerpolicy="no-referrer">`)
-      .join('')}</span>`;
+    return `<span class="pkg-thumb photo cycle">${pics.map((src, i) => (i ? picImg(src) : picImg(src).replace('<img', '<img class="on"'))).join('')}</span>`;
   }
-  if (d.picture) return `<span class="pkg-thumb photo"><img src="${esc(d.picture)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`;
+  if (d.picture) return `<span class="pkg-thumb photo">${picImg(d.picture)}</span>`;
   const logo = logoUrl(d.domain || (d.carrier && { ups: 'ups.com', usps: 'usps.com', fedex: 'fedex.com', dhl: 'dhl.com', amazon: 'amazon.com' }[d.carrier]));
   return logo
     ? `<span class="pkg-thumb logo"><img src="${esc(logo)}" alt="" width="32" height="32" referrerpolicy="no-referrer"></span>`
@@ -557,7 +593,7 @@ export function deliveryTiles(list) {
         const brand = d.images?.length ? brandOf(name) : '';
         const rest = brand && name.startsWith(brand) ? name.slice(brand.length).trim() : '';
         const text = rest ? `<strong>${esc(brand)}</strong> ${esc(words(rest, 9 - brand.split(' ').length))}` : esc(words(name));
-        const pic = src ? `<img src="${esc(safeUrl(src))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="dt-nopic">${icon('box')}</span>`;
+        const pic = src ? picImg(src) : `<span class="dt-nopic">${icon('box')}</span>`;
         return `<li><a class="dt-item" href="${esc(safeUrl(d.links?.[i] || d.href))}" title="${esc(name)}">${pic}<span class="dt-name">${text}</span></a></li>`;
       });
       return `<li class="dt s-${d.state}">
@@ -654,8 +690,9 @@ function withItems(d) {
   if (!got?.items?.length) return d;
   const n = d.count || got.items.length;
   const names = got.items.slice(0, n);
-  const images = (got.images || []).slice(0, n);
   const links = (got.links || []).slice(0, n);
+  // An item whose picture the order page didn't give gets the one Amazon keeps by its product id.
+  const images = names.map((_, i) => got.images?.[i] || asinPicture(links[i]));
   const brands = [...new Set(names.map(brandOf))];
   // Brands are short: up to two by name ("Attwood, Mr. Heater"), the rest counted.
   const title =
