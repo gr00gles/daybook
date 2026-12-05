@@ -1,4 +1,4 @@
-import { loadSettings, saveSettings, ENGINES, outlookWebUrl } from './settings.js';
+import { loadSettings, saveSettings, ENGINES, outlookWebUrl, msClientId } from './settings.js';
 import { $, $$, esc, colorVar, safeUrl, fmtTime, local, showPop } from './util.js';
 import { refreshWeather, renderSun, lastWeather, todayIndex, initWeather } from './weather.js';
 import { refreshMail, initMail, renderMail } from './mail.js';
@@ -20,7 +20,7 @@ import { initTicker, setTicker, onTicker, offBoard, TICKER_CARDS } from './ticke
 import { refreshExtras } from './ticker-extras.js';
 import { openSettings } from './sheet.js';
 import { openWelcome } from './onboarding.js';
-import { msAccount } from './msauth.js';
+import { msAccount, reconnect as msReconnect } from './msauth.js';
 import { icon, aiMark } from './icons.js';
 import { groupTiles } from './sites.js';
 import { initDeliveries } from './packages.js';
@@ -412,9 +412,24 @@ function refreshAll(force = false) {
   if (S.show.youtube) refreshYouTube(S, force);
 }
 
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   const opener = e.target.closest('[data-open-settings]');
   if (opener) openSettings(S, opener.dataset.openSettings);
+  // Outlook's sign-in expired: open the Microsoft sign-in straight away, then reload mail and calendars.
+  const ms = e.target.closest('[data-ms-reconnect]');
+  if (ms && !ms.disabled) {
+    ms.disabled = true;
+    ms.textContent = 'Signing in…';
+    try {
+      await msReconnect(msClientId(S));
+      refreshAll(true);
+    } catch (err) {
+      ms.disabled = false;
+      ms.textContent = 'Reconnect Outlook';
+      const note = ms.parentElement.querySelector('p');
+      if (note) note.textContent = `${err.message || err}`.replace(/\.?$/, '. Try again, or use Settings → Accounts.');
+    }
+  }
 });
 $('#settings-btn').addEventListener('click', () => openSettings(S));
 $('#refresh-btn').addEventListener('click', () => {
