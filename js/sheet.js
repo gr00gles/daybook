@@ -20,6 +20,7 @@ import { mountTracking } from './tracking.js';
 import { mountTicker } from './ticker-settings.js';
 import { feedList } from './news.js';
 import { stockSymbols, MAX_SYMBOLS, INDEXES, POPULAR } from './stocks.js';
+import { startArranging } from './layout.js';
 
 let draft;
 let aiDraft;
@@ -28,6 +29,7 @@ let saveTimer;
 let page = 'display'; // the page shown, kept between openings
 let query = '';
 let tickerPage; // the Ticker page, repainted when shown since other pages change what it lists
+let arrangeAfter = false; // closing to arrange the cards
 
 const COLORS = [1, 2, 3, 4, 5, 6, 7, 8];
 const COLOR_NAMES = ['Blue', 'Orange', 'Aqua', 'Yellow', 'Magenta', 'Green', 'Violet', 'Red'];
@@ -136,7 +138,7 @@ function tile(key) {
   const names = MODE_NAMES(c);
   return `<div class="ov-tile${mode === 'off' ? ' is-off' : ''}${s.warn && mode !== 'off' ? ' warn' : ''}" data-disp="${key}">
     <span class="tx-icon">${icon(c.icon)}</span>
-    <span class="ov-text"><strong>${esc(c.label)}</strong><small class="ov-status">${esc(s.text)}</small></span>
+    <span class="ov-text"><strong>${esc(c.label)}</strong><small class="ov-status" title="${esc(s.text)}">${esc(s.text)}</small></span>
     <select data-display="${key}" aria-label="Where ${esc(c.label)} shows">${tickerModes(key).map((m) => opt(m, names[m], mode)).join('')}</select>
     <button class="icon-btn small ov-go" type="button" data-goto="${pageOf(key)}" title="${esc(c.label)} settings" aria-label="${esc(c.label)} settings">${icon('chevron-right')}</button>
   </div>`;
@@ -160,6 +162,7 @@ function overview() {
     <div class="ov-summary">
       <button class="ov-chip" type="button" data-goto="ticker">${icon('ticker')}<span><strong id="ov-ticker-n">${inTicker}</strong> in the ticker</span>${icon('chevron-right')}</button>
       <button class="ov-chip" type="button" data-goto="flip">${icon('refresh')}<span><strong id="ov-flip-n">${inFlip}</strong> in the flip card</span>${icon('chevron-right')}</button>
+      <button class="ov-chip" type="button" data-action="arrange" title="Move cards, change their heights and the columns">${icon('grip')}<span>Arrange cards on the page</span>${icon('chevron-right')}</button>
     </div>
   </section>
   <section id="set-cards">
@@ -317,6 +320,7 @@ ${showBlock('stocks')}
   </section>
   <section id="set-indexes">
     <h3>Along the top of the card</h3>
+    <p class="hint">They share one row. When they don’t all fit, scroll it sideways.</p>
     <div class="topics">${Object.entries(INDEXES)
       .map(([k, l]) => `<label class="check"><input type="checkbox" data-index="${esc(k)}"${(d.stocks.indexes || []).includes(k) ? ' checked' : ''}><span>${esc(l)}</span></label>`)
       .join('')}</div>
@@ -529,7 +533,7 @@ function paintStatus() {
   }
   for (const t of $$('#settings .ov-tile')) {
     const s = statusOf(t.dataset.disp);
-    t.querySelector('.ov-status').textContent = s.text;
+    t.querySelector('.ov-status').textContent = t.querySelector('.ov-status').title = s.text;
     t.classList.toggle('warn', Boolean(s.warn) && !isOff(t.dataset.disp));
   }
   const n = $('#ov-needs');
@@ -947,6 +951,9 @@ function wire(dlg) {
       openGroupEditor(action === 'edit-group' ? btn.dataset.id : null, paintGroups);
     } else if (action === 'backup') {
       backup();
+    } else if (action === 'arrange') {
+      arrangeAfter = true;
+      dlg.close();
     } else if (action === 'rerun') {
       draft.onboarded = false;
       queueSave();
@@ -974,10 +981,14 @@ function wire(dlg) {
   dlg.addEventListener('close', async () => {
     clearTimeout(saveTimer);
     clearMarks();
-    if (!dirty) return;
+    const arrange = arrangeAfter;
+    arrangeAfter = false;
+    if (!dirty) return arrange && startArranging();
     try {
       await saveSettings(draft);
     } catch {}
+    // Reloading picks up the changes; app.js starts arranging after it when asked to.
+    if (arrange) history.replaceState(null, '', '#arrange');
     location.reload();
   });
 }

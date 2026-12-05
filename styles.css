@@ -906,6 +906,8 @@ button.shortcut { border: 0; background: transparent; cursor: pointer; font: inh
 }
 .tool-item:hover, .tool-item:focus-visible { background: var(--fill); outline: none; }
 .tool-item .ui-icon { width: 17px; height: 17px; color: var(--ink-2); }
+/* The key that does the same, at the end of the line. */
+.tool-item kbd { min-width: 22px; height: 22px; margin-left: auto; padding: 0 6px; border-radius: 6px; font-size: 12px; }
 .tool-item[aria-pressed="true"] { color: var(--accent); }
 .tool-item[aria-pressed="true"] .ui-icon { color: var(--accent); }
 .icon-btn {
@@ -977,8 +979,8 @@ button.shortcut { border: 0; background: transparent; cursor: pointer; font: inh
 /* The tab names the card showing, so its own title goes, and so does a head left with nothing
    in it. Notes and Headlines lose their heads whole: Headlines shows the topic last picked on
    its card. */
-.flip-deck > .flip-face > .card-head > h2 { display: none; }
-.flip-deck > .flip-face > .card-head:not(:has(> :not(h2):not(:empty))),
+.flip-deck > .flip-face > .card-head > :is(h2, .card-set) { display: none; }
+.flip-deck > .flip-face > .card-head:not(:has(> :not(h2, .card-set):not(:empty))),
 .flip-deck > #card-notes > .card-head,
 .flip-deck > #card-news > .card-head { display: none; }
 .card-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 10px; min-height: 28px; }
@@ -990,6 +992,35 @@ button.shortcut { border: 0; background: transparent; cursor: pointer; font: inh
   font: 650 17.5px/1.2 var(--font-display);
   letter-spacing: -0.015em;
 }
+/* A card's title opens its settings (app.js): on hover it takes the accent color, and a gear
+   slides out beside it, which takes no room until then. */
+.card-title { cursor: pointer; transition: color .12s ease; }
+.card-title:hover { color: var(--accent); }
+.card-set {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 24px;
+  margin: -4px 0 -4px -10px; /* cancels the head's gap, so the title's neighbors don't move */
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: transparent;
+  color: var(--accent);
+  opacity: 0;
+  cursor: pointer;
+  transition: width .15s ease, opacity .15s ease, background-color .12s ease;
+}
+.card-set .ui-icon { flex: none; width: 15px; height: 15px; }
+.card-head:has(> .card-title:hover) > .card-set, .card-set:hover, .card-set:focus-visible { width: 24px; opacity: 1; }
+.card-set:hover { background: var(--accent-soft); }
+.card-set:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* The flip card's gear, for the card showing (flipcard.js), quiet until wanted. */
+.flip-head > .flip-set { margin: -4px -8px 0 2px; color: var(--muted); opacity: .7; }
+.flip-head > .flip-set:hover, .flip-head > .flip-set:focus-visible { color: var(--accent); opacity: 1; }
 .head-meta { font-size: 13.5px; color: var(--muted); }
 .head-count:not(:empty) {
   font-family: var(--font-display);
@@ -1045,6 +1076,7 @@ a.count-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .card:has(> .card-body > .is-empty:only-child) > .card-head { display: contents; }
 .card:has(> .card-body > .is-empty:only-child) h2 { font-size: 16.5px; }
 .card:has(> .card-body > .is-empty:only-child) .head-count { display: none; }
+.card:has(> .card-body > .is-empty:only-child) .card-set { margin-left: -14px; } /* that row's gap, not the head's */
 .card:has(> .card-body > .is-empty:only-child) > .card-body { order: 1; min-width: 0; }
 .card:has(> .card-body > .is-empty:only-child) > .card-foot { order: 2; margin: 0; padding: 0; }
 .card:has(> .card-body > .is-empty:only-child) .stamp { order: 3; }
@@ -1779,8 +1811,11 @@ a.chip:hover { background: var(--fill-2); }
 /* ---- Markets ----------------------------------------------------------------- */
 
 .head-meta.open::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--good); vertical-align: 1px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 20%, transparent); }
-/* The range tabs sit at the end of the head, small. */
-#card-stocks > .card-head { align-items: center; margin-bottom: 6px; }
+/* One line, however narrow: the market's state gets cut short (all of it is in its tooltip), and
+   the range tabs sit at the end, small. */
+#card-stocks > .card-head { flex-wrap: nowrap; align-items: center; margin-bottom: 8px; }
+#card-stocks > .card-head > h2 { flex: none; }
+#stocks-state, #stocks-updated { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-ranges { flex: none; gap: 1px; margin: -2px -6px -2px auto; padding: 2px; }
 .mk-ranges .tab { padding: 3px 8px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
 #card-stocks .stamp:not(:empty) + .mk-ranges { margin-left: 0; }
@@ -1789,38 +1824,61 @@ a.chip:hover { background: var(--fill-2); }
 .spark { display: block; width: 100%; height: 100%; overflow: visible; }
 .spark-line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .spark-area { fill: currentColor; opacity: .1; }
+.spark-area.faded { opacity: 1; } /* filled by its own gradient (util.js) */
 .spark-base { stroke: currentColor; stroke-width: 1; stroke-dasharray: 2 3; opacity: .45; vector-effect: non-scaling-stroke; }
+.spark-dot, .spark-halo { stroke: currentColor; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.spark-dot { stroke-width: 5; }
+.spark-halo { stroke-width: 11; opacity: .2; }
 
-/* The indexes along the top: the name small, the value and the change under it; as many to a
-   row as fit. */
-.mk-idxs { display: grid; grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); gap: 6px; margin: 0 -2px 8px; }
+/* The indexes along the top: one row, each the name and its change over the value and a small
+   chart, washed green or red by which way it went. More than fit scroll sideways (stocks.js),
+   fading at an end with more past it. */
+.mk-idxs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.mk-idxs::-webkit-scrollbar { display: none; }
+.mk-idxs[data-more="right"] { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.mk-idxs[data-more="left"] { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.mk-idxs[data-more="left right"] { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
 .mk-idx {
+  --dir: var(--muted);
+  flex: 1 0 128px;
   min-width: 0;
+  scroll-snap-align: start;
   display: grid;
-  grid-template-columns: auto auto;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0 8px;
-  padding: 6px 10px 7px;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 8px;
+  padding: 7px 10px 8px;
   border-radius: 12px;
-  background: var(--fill);
+  background: color-mix(in srgb, var(--dir) 9%, var(--fill));
   text-decoration: none;
   font-variant-numeric: tabular-nums;
   transition: background-color .12s ease;
 }
-.mk-idx:hover { background: var(--fill-2); }
-.mk-idx-name { grid-column: 1 / -1; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mk-idx-val { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; }
-.mk-idx-chg { font-size: 12px; font-weight: 650; color: var(--muted); white-space: nowrap; }
-.mk-idx.up .mk-idx-chg { color: var(--good); }
-.mk-idx.down .mk-idx-chg { color: var(--critical); }
+.mk-idx.up { --dir: var(--good); }
+.mk-idx.down { --dir: var(--critical); }
+.mk-idx:hover { background: color-mix(in srgb, var(--dir) 15%, var(--fill-2)); }
+.mk-idx-top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; min-width: 0; }
+.mk-idx-name { min-width: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-idx-chg { flex: none; font-size: 11.5px; font-weight: 700; color: var(--dir); white-space: nowrap; }
+.mk-idx-val { font-size: 14px; font-weight: 650; color: var(--ink); white-space: nowrap; }
+.mk-idx-spark { justify-self: end; width: 100%; max-width: 56px; height: 16px; color: var(--dir); }
+.mk-idx-spark .spark-dot { stroke-width: 4; }
+.mk-idx-spark .spark-halo { display: none; }
 
 /* Four rows, whatever it holds: up to four symbols in one column, each with its name, five to
    eight in two side by side, filled down then across. On its own the card is the four rows at
    their tightest, the least the board gives it (js/layout.js); at the height the board sets, the
    rows spread out to fill it, up to --tk-row each. */
-#card-stocks { --tk-min: 40px; --tk-row: 56px; }
-#card-stocks:has(.tickers.two) { --tk-min: 26px; --tk-row: 46px; }
+#card-stocks { --tk-min: 42px; --tk-row: 58px; }
+#card-stocks:has(.tickers.two) { --tk-min: 30px; --tk-row: 48px; }
 #stocks-body { min-height: calc(4 * var(--tk-min)); container-type: inline-size; }
 .tickers {
   list-style: none; margin: 0 -10px; padding: 0; display: grid; gap: 0 8px; line-height: 18px;
@@ -1832,8 +1890,9 @@ a.chip:hover { background: var(--fill-2); }
 #card-stocks.fixed > .card-body { display: flex; flex-direction: column; min-height: 0; }
 #card-stocks.fixed .tickers { flex: 1; min-height: 0; grid-template-rows: repeat(4, minmax(var(--tk-min), var(--tk-row))); }
 .tk {
+  --dir: var(--muted);
   display: grid;
-  grid-template-columns: minmax(58px, 1.15fr) minmax(40px, 1fr) auto minmax(64px, auto);
+  grid-template-columns: auto minmax(52px, 1.15fr) minmax(40px, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   padding: 4px 10px;
@@ -1842,39 +1901,74 @@ a.chip:hover { background: var(--fill-2); }
   font-variant-numeric: tabular-nums;
   transition: background-color .12s ease;
 }
+.tk.up { --dir: var(--good); }
+.tk.down { --dir: var(--critical); }
 .tk:hover { background: var(--fill); }
+/* The company's logo on white, or the symbol's first letter on a color of its own. */
+.tk-logo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c) 18%, var(--raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent);
+  color: color-mix(in srgb, var(--c) 72%, var(--ink));
+  font: 700 13px/1 var(--font-display);
+}
+.tk-logo img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 6px; object-fit: contain; background: #fff; }
 .tk-id { display: grid; min-width: 0; line-height: 1.25; }
 .tk-sym { font-size: 13.5px; font-weight: 700; letter-spacing: .02em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tk-name { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tk-chart { height: min(26px, 100%); align-self: center; color: var(--muted); }
-.tk.up .tk-chart { color: var(--good); }
-.tk.down .tk-chart { color: var(--critical); }
-.tk-price { display: grid; gap: 3px; font: 500 15px var(--font-body); text-align: right; }
-/* Where the price sits in its 52-week range. */
-.tk-year { position: relative; height: 2px; border-radius: 1px; background: var(--fill-2); }
-.tk-year > span { position: absolute; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: var(--ink-2); }
-.tk-chg { font-size: 13px; font-weight: 650; text-align: right; white-space: nowrap; color: var(--muted); }
-.tk-chg small { font-size: 12px; font-weight: 500; opacity: .85; }
-.tk.up .tk-chg { color: var(--good); }
-.tk.down .tk-chg { color: var(--critical); }
-.tk.missing { grid-template-columns: minmax(58px, 1.15fr) minmax(0, 3fr); }
-.tk-none { font-size: 13px; color: var(--muted); }
-/* A narrow card keeps the symbol, the price and the change. */
-@container (max-width: 330px) {
-  .tk { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .tk-chart, .tk-year { display: none; }
+.tk-chart { height: min(30px, 100%); align-self: center; color: var(--dir); }
+.tk-price { display: grid; justify-items: end; line-height: 1.2; white-space: nowrap; }
+.tk-last { font: 600 15px var(--font-body); color: var(--ink); }
+.tk-abs { font-size: 11.5px; font-weight: 600; color: var(--dir); }
+/* The change in percent, white on green or red. */
+.tk-pill {
+  min-width: 66px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--fill-2);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
 }
-/* Two columns: the symbol, a small chart, the price and the day's change in percent (the change
-   in dollars and the name are in the row's tooltip). */
-.tickers.two .tk { grid-template-columns: minmax(0, 1fr) minmax(28px, 44px) auto auto; gap: 8px; }
-.tickers.two .tk-name, .tickers.two .tk-abs, .tickers.two .tk-year { display: none; }
+.tk.up .tk-pill, .tk.down .tk-pill { background: var(--dir); color: var(--raised); }
+.tk.missing { grid-template-columns: auto minmax(52px, 1.15fr) minmax(0, 3fr); }
+.tk-none { font-size: 13px; color: var(--muted); }
+/* A narrow card keeps the logo, the symbol, the price and the change. */
+@container (max-width: 360px) {
+  .tk { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; }
+  .tk-chart { display: none; }
+}
+@container (max-width: 270px) {
+  .tk { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .tk-logo { display: none; }
+}
+/* Two columns: the logo, the symbol, a small chart, the price and the change in percent (the
+   change in dollars and the name are in the row's tooltip). Narrower, the chart goes, then the
+   logo, then the price. */
+.tickers.two .tk { grid-template-columns: auto minmax(0, 1fr) minmax(28px, 44px) auto auto; gap: 8px; }
+.tickers.two .tk-logo { width: 22px; height: 22px; font-size: 11px; }
+.tickers.two .tk-logo img { padding: 4px; }
+.tickers.two .tk-name, .tickers.two .tk-abs { display: none; }
 .tickers.two .tk-chart { height: min(18px, 100%); }
-.tickers.two .tk-price { font-size: 14px; }
-@container (max-width: 460px) {
-  .tickers.two .tk { grid-template-columns: minmax(0, 1fr) auto auto; }
+.tickers.two .tk-last { font-size: 14px; }
+.tickers.two .tk-pill { min-width: 58px; padding: 3px 6px; font-size: 12px; }
+@container (max-width: 540px) {
+  .tickers.two .tk { grid-template-columns: auto minmax(0, 1fr) auto auto; }
   .tickers.two .tk-chart { display: none; }
 }
-@container (max-width: 360px) {
+@container (max-width: 430px) {
+  .tickers.two .tk { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .tickers.two .tk-logo { display: none; }
+}
+@container (max-width: 340px) {
   .tickers.two .tk { grid-template-columns: minmax(0, 1fr) auto; }
   .tickers.two .tk-price { display: none; }
 }

@@ -561,6 +561,9 @@ function setArranging(on) {
   placeGutters();
 }
 
+// Arrange mode from elsewhere: Settings → Cards and ticker has a button for it.
+export const startArranging = () => setArranging(true);
+
 // Back to the default board: each card in its spot, and the cards on it back to being a card or
 // in the flip card as they start.
 async function resetLayout() {

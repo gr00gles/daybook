@@ -25,7 +25,7 @@ import { icon, aiMark } from './icons.js';
 import { groupTiles } from './sites.js';
 import { initDeliveries } from './packages.js';
 import { initAsk, ask, askOnSite, hasKey } from './ask.js';
-import { applyLayout, initLayout } from './layout.js';
+import { applyLayout, initLayout, startArranging } from './layout.js';
 import { setCredit } from './credits.js';
 import { initFlipCard } from './flipcard.js';
 
@@ -39,6 +39,7 @@ for (const [section, on] of Object.entries(S.show)) {
 // Any card or part of the top bar can be in the ticker under the top band as well, or instead:
 // those set to the ticker only are off the page, though they still load what they show there.
 for (const [key, c] of Object.entries(TICKER_CARDS)) if (offBoard(S, key)) $(`#${c.card}`).hidden = true;
+linkTitles();
 // Cards set to the flip card move into it and take turns there.
 initFlipCard(S);
 const skyOnPage = S.show.sky && !offBoard(S, 'holidays');
@@ -54,7 +55,25 @@ const newsTicker = onTicker(S, 'news');
 const homeLat = S.location.lat ?? (await local.get('geo'))?.lat;
 $('#menu-btn').innerHTML = icon('gear');
 $('#refresh-btn').innerHTML = `${icon('refresh')}Refresh everything`;
-$('#settings-btn').innerHTML = `${icon('gear')}Settings`;
+$('#settings-btn').innerHTML = `${icon('gear')}Settings<kbd>,</kbd>`;
+$('#settings-btn').setAttribute('aria-keyshortcuts', ',');
+
+// ---- Card titles ---------------------------------------------------------
+// A card's title opens its own part of Settings, with a gear beside it while the pointer is on it
+// (the flip card has a gear of its own for the card showing; flipcard.js). The gear sits after
+// the title rather than in it, since Today's and the month's titles rewrite their text.
+
+function linkTitles() {
+  for (const c of Object.values(TICKER_CARDS)) {
+    const h2 = c.settings && $(`#${c.card} > .card-head > h2`);
+    if (!h2) continue;
+    const name = `${c.label} settings`;
+    h2.classList.add('card-title');
+    h2.dataset.openSettings = c.settings;
+    h2.title = name;
+    h2.insertAdjacentHTML('afterend', `<button class="card-set" type="button" data-open-settings="${esc(c.settings)}" title="${esc(name)}" aria-label="${esc(name)}">${icon('gear')}</button>`);
+  }
+}
 
 // ---- Clock, sky ----------------------------------------------------------
 
@@ -458,6 +477,13 @@ document.addEventListener('keydown', (e) => {
   toolMenu(false);
   $('#menu-btn').focus();
 });
+// A comma opens Settings from anywhere on the page but a text box, as in many apps.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== ',' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return;
+  e.preventDefault();
+  toolMenu(false);
+  openSettings(S);
+});
 
 // Where the data comes from, once, in soft text under the board.
 const credits = {
@@ -509,9 +535,12 @@ setInterval(tick, 1000);
 initShortcuts();
 initNotes();
 refreshAll();
-// Other pages link to a part of Settings as newtab.html#settings-<section>.
+// Other pages link to a part of Settings as newtab.html#settings-<section>; Settings reloads the
+// page as #arrange when it closes to arrange the cards with changes to pick up.
 const settingsLink = location.hash.match(/^#settings-(\w+)$/)?.[1];
-if (settingsLink) history.replaceState(null, '', location.pathname);
+const arrangeNow = location.hash === '#arrange';
+if (settingsLink || arrangeNow) history.replaceState(null, '', location.pathname);
+if (arrangeNow) startArranging();
 if (!S.onboarded) openWelcome(S);
 else if (settingsLink) openSettings(S, settingsLink);
 checkForUpdate();

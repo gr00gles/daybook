@@ -1,8 +1,9 @@
 // The flip card: one spot on the board where any of the other cards take turns. Each card set to
 // "Flip card" in Settings moves into it whole (so it keeps drawing itself as usual), and the card
 // turns over to the next every few seconds, holding still under the pointer or while you're in it.
-// The tabs along the top pick one by hand. A card with nothing to show (Markets without a key,
-// say, which hides itself) sits out until it has.
+// The tabs along the top pick one by hand, and the gear at their end opens the settings of the
+// card showing. A card with nothing to show (Markets without a key, say, which hides itself) sits
+// out until it has.
 import { $, $$, esc } from './util.js';
 import { icon } from './icons.js';
 import { TICKER_CARDS, tickerMode } from './ticker.js';
@@ -28,6 +29,9 @@ export function initFlipCard(S) {
     deck.append(card);
   }
 
+  tabs.insertAdjacentHTML('afterend', `<button class="icon-btn small flip-set" type="button">${icon('gear')}</button>`);
+  const gear = tabs.nextElementSibling;
+
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let current = null; // the card showing
   let turning = false;
@@ -43,6 +47,14 @@ export function initFlipCard(S) {
         return `<button type="button" role="tab" class="tab${on ? ' on' : ''}" aria-selected="${on}" aria-controls="${f.id}" data-flip="${f.dataset.flip}" title="${esc(c.label)}" aria-label="${esc(c.label)}">${icon(c.icon)}${on ? `<span>${esc(c.label)}</span>` : ''}</button>`;
       })
       .join('');
+    // app.js opens Settings for anything with data-open-settings.
+    const c = current && TICKER_CARDS[current.dataset.flip];
+    gear.hidden = !c?.settings;
+    if (c?.settings) {
+      gear.dataset.openSettings = c.settings;
+      gear.title = `${c.label} settings`;
+      gear.setAttribute('aria-label', gear.title);
+    }
   };
 
   const show = (next, dir = 1) => {
