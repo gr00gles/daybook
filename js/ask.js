@@ -1,7 +1,7 @@
 // Ask Claude, ChatGPT or Gemini from the search box. With an API key saved in Settings, the
 // answer streams into a bubble under the search box and follow-ups continue the same
 // conversation. Without a key, the AI's own site opens in the bubble, signed in with your account
-// in Chrome, and the next question opens that conversation on the site, typed in and waiting.
+// in Chrome, and follow-ups typed in the search box go into that same chat, in the bubble.
 // Keys stay in chrome.storage.local on this computer; they never sync with your profile.
 import { $, esc, safeUrl, local, showPop } from './util.js';
 import { icon, aiMark } from './icons.js';
@@ -295,8 +295,8 @@ export async function ask(engine, question) {
 // Without an API key, the AI's own site opens in the bubble, signed in with your account in
 // Chrome, so it answers on your plan with no key. The sites don't let other pages show them, so
 // a session rule lets them, in this tab's frames only, while the bubble is open (frames.js).
-// js/ai-page.js, inside the frame, says which conversation is showing; the next question you
-// type opens that conversation on the site, with the question typed in and ready to send.
+// js/ai-page.js, inside the frame, says which conversation is showing and types follow-ups from
+// the search box into it and sends them, so the chat stays on the new tab.
 
 const FRAME_RULE = 4103;
 const HOSTS = { claude: 'claude.ai', chatgpt: 'chatgpt.com', gemini: 'gemini.google.com' };
@@ -319,7 +319,7 @@ function paintSite(p) {
   const { engine, question } = convo;
   bubble.innerHTML = `<header class="ask-head">
       <span class="ask-who">${esc(p.label)}</span>
-      <span class="ask-hint">Your next question opens this chat on ${esc(p.site)}</span>
+      <span class="ask-hint">Type a follow-up in the search box or in the chat</span>
       <a class="icon-btn small" data-ask="open" href="${esc(convo.url || `https://${HOSTS[engine]}/`)}" title="Open this chat on ${esc(p.site)}" aria-label="Open this chat on ${esc(p.site)}">${icon('external')}</a>
       <button type="button" class="icon-btn small" data-ask="close" title="Close (Esc)" aria-label="Close">${icon('close')}</button>
     </header>
@@ -332,11 +332,21 @@ function paintSite(p) {
     </div>`;
 }
 
-// Asks on the AI's site: in the bubble the first time, and after that on the site itself, in the
-// same conversation. Returns the address to go to for that, or null when the bubble took it.
+// Asks on the AI's site, in the bubble. A follow-up goes into the chat already open there.
+// Returns null: the bubble always takes the question (the caller still accepts an address).
 export async function askOnSite(engine, question) {
-  if (convo.site && convo.engine === engine && !bubble.hidden) {
-    return convo.url ? `${convo.url}#daybook-draft=${encodeURIComponent(question)}` : siteUrl(engine, question);
+  const frame = bubble.querySelector('.ask-site iframe');
+  if (convo.site && convo.engine === engine && !bubble.hidden && frame) {
+    if (convo.url) {
+      // js/ai-page.js in the frame types it in and sends it.
+      frame.contentWindow.postMessage({ type: 'daybook-ask', q: question }, new URL(convo.url).origin);
+      frame.focus();
+    } else {
+      // The site hasn't said where it is yet (still loading, or signing in): start over with this question.
+      convo.question = question;
+      frame.src = frameUrl(engine, question);
+    }
+    return null;
   }
   controller?.abort();
   controller = null;

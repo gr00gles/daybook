@@ -3,7 +3,7 @@
 //   it (Gemini's site takes no question in its link), #daybook-draft= types it in and leaves it
 //   for you to send (a follow-up, opened on the conversation it follows).
 // - Inside the answer box on Daybook's new tab, it tells the page which conversation is showing,
-//   so a follow-up can open that conversation.
+//   and types follow-ups from the search box into the chat and sends them.
 // Other visits to these sites are left alone.
 (() => {
   const m = location.hash.match(/^#daybook-(q|draft)=(.*)$/s);
@@ -15,7 +15,16 @@
     history.replaceState(history.state, '', location.pathname + location.search);
     if (q) fill(q, m[1] === 'q');
   }
-  if (location.ancestorOrigins?.[0] === `chrome-extension://${chrome.runtime.id}`) report();
+  const daybook = `chrome-extension://${chrome.runtime.id}`;
+  if (window.top !== window && location.ancestorOrigins?.[0] === daybook) {
+    report();
+    // A follow-up typed in Daybook's search box, for this chat.
+    window.addEventListener('message', (e) => {
+      if (e.origin !== daybook || e.source !== window.parent || e.data?.type !== 'daybook-ask') return;
+      const q = String(e.data.q || '').trim();
+      if (q) fill(q, true);
+    });
+  }
 
   function fill(q, send) {
     const until = Date.now() + 20000;
