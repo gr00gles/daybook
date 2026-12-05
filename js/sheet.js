@@ -12,7 +12,7 @@ import { holidayChoices } from './sky.js';
 import { icon, hasIcon } from './icons.js';
 import { groupList, openGroupEditor } from './sites.js';
 import { mountTeams } from './teams.js';
-import { loadAi, saveAi, CLAUDE_MODELS, aiSignIns } from './ask.js';
+import { loadAi, saveAi, CLAUDE_MODELS, aiSignIns, watchAiSignIns } from './ask.js';
 import { AREA_KINDS } from './area.js';
 import { mountJobs, ruleCount } from './jobs.js';
 import { TICKER_CARDS, TICKER_EXTRAS, tickerMode, tickerModes, onTicker } from './ticker.js';
@@ -662,6 +662,7 @@ function mountAll() {
   mountTracking($('#sheet-tracking'), draft, queueSave);
   mountShippingFolders($('#sheet-ship-folders'), draft, queueSave);
   mountSymbols($('#sheet-symbols'));
+  watchAiSignIns($('#set-ai .ai-signins'));
   paintGroups();
 }
 
