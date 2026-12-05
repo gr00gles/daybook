@@ -19,6 +19,36 @@
   const ELSEWHERE = 'nav, header, footer, [role="navigation"], .a-carousel-container, .a-carousel, [data-a-carousel-options], [class*="carousel" i], [id*="carousel" i], [class*="p13n" i], [id*="p13n" i], [id*="rhf" i], [class*="sims" i], [cel_widget_id*="sims" i]';
   const OTHER_REF = /p13n|sims|^pd_|rhf|sbs|bia|^ci_|^dp_|recs?_/i;
   const refOf = (href) => href.match(/(?:\/ref=|[?&]ref_?=)([^/?&#]+)/)?.[1] || '';
+  const asinOf = (a) => (a.getAttribute('href') || '').match(PRODUCT)?.[1] || '';
+  // A picture's address, also when it hasn't loaded yet (Amazon fills some in as they scroll into view).
+  const PIC = /^https:\/\/[^/]*media-amazon\.com\/images\/I\//;
+  const srcOf = (img) => {
+    if (!img) return '';
+    const set = (img.getAttribute('srcset') || img.getAttribute('data-srcset') || '').split(',').map((p) => p.trim().split(/\s+/)[0]);
+    const hires = img.getAttribute('data-a-hires') || '';
+    let dyn = '';
+    try {
+      dyn = Object.keys(JSON.parse(img.getAttribute('data-a-dynamic-image') || '{}'))[0] || '';
+    } catch {}
+    return [img.currentSrc, img.getAttribute('src'), img.getAttribute('data-src'), hires, dyn, ...set].find((u) => PIC.test(u || '')) || '';
+  };
+  // A picture beside an item's link rather than inside it: in the nearest box around the link
+  // that holds a product picture and links to no other product.
+  const pictureNear = (a, asin) => {
+    let box = a.parentElement;
+    for (let i = 0; box && box !== document.body && i < 8; i++, box = box.parentElement) {
+      const others = [...box.querySelectorAll('a[href]')].some((l) => {
+        const x = asinOf(l);
+        return x && x !== asin;
+      });
+      if (others) return '';
+      for (const img of box.querySelectorAll('img')) {
+        const src = srcOf(img);
+        if (src) return src;
+      }
+    }
+    return '';
+  };
   const started = Date.now();
 
   // Each product once, in page order: its longest name and its picture (Amazon's product
@@ -26,18 +56,25 @@
   const itemsIn = (links) => {
     const byAsin = new Map();
     for (const a of links) {
-      const asin = a.getAttribute('href').match(PRODUCT)[1];
-      const item = byAsin.get(asin) || { name: '', image: '', link: `https://www.amazon.com/dp/${asin}` };
+      const asin = asinOf(a);
+      const item = byAsin.get(asin) || { name: '', image: '', link: `https://www.amazon.com/dp/${asin}`, at: a };
       byAsin.set(asin, item);
       const img = a.querySelector('img');
-      const src = img?.currentSrc || img?.getAttribute('src') || '';
-      if (!item.image && /^https:\/\/[^/]*media-amazon\.com\/images\/I\//.test(src)) item.image = src;
+      item.image ||= srcOf(img);
       for (const t of [a.textContent, img?.getAttribute('alt')]) {
         const name = clean(t);
         if (name.length >= 8 && name.length <= 300 && /\s/.test(name) && !NOT_NAME.test(name) && name.length > item.name.length) item.name = name;
       }
     }
-    return [...byAsin.values()].filter((i) => i.name);
+    const found = [...byAsin.values()].filter((i) => i.name);
+    // No picture in its own links: any link to the same product that has one, else one beside it.
+    for (const item of found) {
+      if (item.image) continue;
+      const asin = asinOf(item.at);
+      for (const a of document.querySelectorAll('a[href]')) if (!item.image && asinOf(a) === asin) item.image = srcOf(a.querySelector('img'));
+      item.image ||= pictureNear(item.at, asin);
+    }
+    return found;
   };
   const names = () => {
     const links = [...document.querySelectorAll('a[href]')].filter((a) => PRODUCT.test(a.getAttribute('href') || ''));
