@@ -1,12 +1,13 @@
-// Markets: a watchlist of up to MAX_SYMBOLS, each with its name, price, change and a small chart,
-// under a row of indexes (S&P 500, Nasdaq, Dow and others picked in Settings), for today or a
-// longer stretch picked with the tabs at the top. Quotes and charts come from Yahoo Finance's
-// chart data, which needs no key. A Finnhub key (free from finnhub.io), if you add one, stands in
-// for a symbol Yahoo can't give today and tells market holidays apart. Today's quotes refresh
-// every 5 minutes while the US market is open and hourly otherwise; longer charts less often.
-// The ticker always gets today's.
+// Markets: a watchlist of up to MAX_SYMBOLS, each with its logo, name, price, change and a small
+// chart, under one row of indexes (S&P 500, Nasdaq, Dow and others picked in Settings) that
+// scrolls sideways when they don't all fit, for today or a longer stretch picked with the tabs at
+// the top. Quotes and charts come from Yahoo Finance's chart data, which needs no key. A Finnhub
+// key (free from finnhub.io), if you add one, stands in for a symbol Yahoo can't give today and
+// tells market holidays apart. Today's quotes refresh every 5 minutes while the US market is open
+// and hourly otherwise; longer charts less often. The ticker always gets today's.
 import { $, esc, cached, hash, errorText, local, sparkline } from './util.js';
 import { setTicker, offBoard } from './ticker.js';
+import { logoUrl } from './companies-store.js';
 
 const YAHOO = ['https://query1.finance.yahoo.com', 'https://query2.finance.yahoo.com'];
 const FINNHUB = 'https://finnhub.io/api/v1';
@@ -216,11 +217,47 @@ const arrowOf = (q) => ({ up: '▲', down: '▼' })[dirOf(q)] || '';
 const pctText = (q) => (q.pct == null ? '' : `${Math.abs(q.pct).toFixed(2)}%`);
 const quoteUrl = (symbol) => `https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}`;
 
-function chart(q, range) {
+// The chart of a quote's line, fading below it with a dot on the latest price; today's has a
+// dashed line at yesterday's close (`base` false leaves it out, for the small charts).
+function chart(q, range, { base = true } = {}) {
   if (!q.line?.length) return '';
   const times = q.line.map(([t]) => t);
   const span = q.until ? [times[0], Math.max(times.at(-1), q.until)] : null;
-  return sparkline(q.line.map(([, v]) => v), { times, span, base: range === '1d' ? q.prev : null });
+  return sparkline(q.line.map(([, v]) => v), { times, span, base: base && range === '1d' ? q.prev : null, fade: true, dot: true });
+}
+
+// Logos for the symbols most people follow, from their sites' icons. Any other symbol (and one
+// whose logo doesn't load) shows its first letter on a color of its own.
+const LOGOS = {
+  AAPL: 'apple.com', MSFT: 'microsoft.com', NVDA: 'nvidia.com', AMZN: 'amazon.com', GOOGL: 'google.com', GOOG: 'google.com',
+  META: 'meta.com', TSLA: 'tesla.com', 'BRK-B': 'berkshirehathaway.com', 'BRK-A': 'berkshirehathaway.com', AVGO: 'broadcom.com',
+  NFLX: 'netflix.com', AMD: 'amd.com', INTC: 'intel.com', ORCL: 'oracle.com', CRM: 'salesforce.com', ADBE: 'adobe.com',
+  IBM: 'ibm.com', CSCO: 'cisco.com', QCOM: 'qualcomm.com', MU: 'micron.com', TXN: 'ti.com', ARM: 'arm.com', TSM: 'tsmc.com',
+  PLTR: 'palantir.com', NOW: 'servicenow.com', INTU: 'intuit.com', SHOP: 'shopify.com', UBER: 'uber.com', ABNB: 'airbnb.com',
+  SPOT: 'spotify.com', PYPL: 'paypal.com', COIN: 'coinbase.com', HOOD: 'robinhood.com', SOFI: 'sofi.com', EBAY: 'ebay.com',
+  ETSY: 'etsy.com', ROKU: 'roku.com', ZM: 'zoom.us', SNAP: 'snap.com', RBLX: 'roblox.com', DIS: 'disney.com', SONY: 'sony.com',
+  JPM: 'jpmorganchase.com', BAC: 'bankofamerica.com', WFC: 'wellsfargo.com', C: 'citigroup.com', GS: 'goldmansachs.com',
+  MS: 'morganstanley.com', AXP: 'americanexpress.com', V: 'visa.com', MA: 'mastercard.com', BLK: 'blackrock.com', SCHW: 'schwab.com',
+  WMT: 'walmart.com', COST: 'costco.com', TGT: 'target.com', HD: 'homedepot.com', LOW: 'lowes.com', KO: 'coca-cola.com',
+  PEP: 'pepsico.com', MCD: 'mcdonalds.com', SBUX: 'starbucks.com', CMG: 'chipotle.com', NKE: 'nike.com', LULU: 'lululemon.com',
+  PG: 'pg.com', JNJ: 'jnj.com', PFE: 'pfizer.com', MRK: 'merck.com', LLY: 'lilly.com', ABBV: 'abbvie.com', UNH: 'unitedhealthgroup.com',
+  CVS: 'cvshealth.com', XOM: 'exxonmobil.com', CVX: 'chevron.com', BA: 'boeing.com', GE: 'ge.com', CAT: 'caterpillar.com',
+  DE: 'deere.com', LMT: 'lockheedmartin.com', F: 'ford.com', GM: 'gm.com', T: 'att.com', VZ: 'verizon.com', TMUS: 't-mobile.com',
+  DAL: 'delta.com', UAL: 'united.com', LUV: 'southwest.com',
+  VOO: 'vanguard.com', VTI: 'vanguard.com', VT: 'vanguard.com', VXUS: 'vanguard.com', BND: 'vanguard.com', SCHD: 'schwab.com',
+  IVV: 'ishares.com', IWM: 'ishares.com', AGG: 'ishares.com', QQQ: 'invesco.com', SPY: 'ssga.com', DIA: 'ssga.com',
+  'BTC-USD': 'bitcoin.org', 'ETH-USD': 'ethereum.org',
+};
+// The calendar colors, one for each place on the watchlist so no two letters match; green and red
+// come last, since they also mean up and down.
+const BADGE_COLORS = [1, 7, 3, 2, 5, 4, 6, 8];
+
+function badge(symbol, i) {
+  const letter = symbol.replace(/^\^/, '').charAt(0);
+  const domain = LOGOS[symbol];
+  return `<span class="tk-logo" style="--c: var(--cat-${BADGE_COLORS[i % BADGE_COLORS.length]})" aria-hidden="true">${esc(letter)}${
+    domain ? `<img src="${esc(logoUrl(domain))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''
+  }</span>`;
 }
 
 function tip(q, range) {
@@ -236,27 +273,38 @@ function tip(q, range) {
     .join('\n');
 }
 
-function row(q, range) {
+// A row: the logo, the symbol and its name, the chart, the price with the change in dollars under
+// it, and the change in percent on green or red. The ranges, the previous close and the name in
+// full are in its tooltip.
+function row(q, range, i) {
   if (q.missing || q.failed) {
     const why = q.failed ? 'Couldn’t load right now' : q.note || 'No quote for this symbol';
-    return `<li><a class="tk missing" href="${esc(quoteUrl(q.symbol))}"><span class="tk-id"><span class="tk-sym">${esc(q.symbol)}</span></span><span class="tk-none">${esc(why)}</span></a></li>`;
+    return `<li><a class="tk missing" href="${esc(quoteUrl(q.symbol))}">${badge(q.symbol, i)}<span class="tk-id"><span class="tk-sym">${esc(q.symbol)}</span></span><span class="tk-none">${esc(why)}</span></a></li>`;
   }
-  const dir = dirOf(q);
-  // Where today's price sits in its 52-week range, as a thin bar under the price.
-  const year = q.yearHigh > q.yearLow ? Math.min(100, Math.max(0, ((q.price - q.yearLow) / (q.yearHigh - q.yearLow)) * 100)) : null;
-  return `<li><a class="tk ${dir}" href="${esc(quoteUrl(q.symbol))}" title="${esc(tip(q, range))}">
+  const sign = { up: '+', down: '−' }[dirOf(q)] || '';
+  return `<li><a class="tk ${dirOf(q)}" href="${esc(quoteUrl(q.symbol))}" title="${esc(tip(q, range))}">
+    ${badge(q.symbol, i)}
     <span class="tk-id"><span class="tk-sym">${esc(q.symbol)}</span>${q.name ? `<span class="tk-name">${esc(q.name)}</span>` : ''}</span>
     <span class="tk-chart" aria-hidden="true">${chart(q, range)}</span>
-    <span class="tk-price">${money(q.price)}${year == null ? '' : `<span class="tk-year" aria-hidden="true"><span style="left:${year.toFixed(1)}%"></span></span>`}</span>
-    <span class="tk-chg">${arrowOf(q)}<span class="tk-abs">${q.change == null ? '' : money(Math.abs(q.change), q.price)} </span><small>${pctText(q)}</small></span>
+    <span class="tk-price"><span class="tk-last">${money(q.price)}</span>${q.change == null ? '' : `<span class="tk-abs">${sign}${money(Math.abs(q.change), q.price)}</span>`}</span>
+    <span class="tk-pill">${arrowOf(q)}${pctText(q) || '–'}</span>
   </a></li>`;
 }
 
+// An index along the top: its name and change, its value and a small chart, on a wash of green or
+// red by which way it went.
 const indexChip = (q, range) => `<a class="mk-idx ${dirOf(q)}" href="${esc(quoteUrl(q.symbol))}" title="${esc(tip(q, range))}">
-    <span class="mk-idx-name">${esc(INDEXES[q.symbol] || q.name || q.symbol)}</span>
+    <span class="mk-idx-top"><span class="mk-idx-name">${esc(INDEXES[q.symbol] || q.name || q.symbol)}</span><span class="mk-idx-chg">${arrowOf(q)}${pctText(q)}</span></span>
     <span class="mk-idx-val">${money(q.price)}</span>
-    <span class="mk-idx-chg">${arrowOf(q)}${pctText(q)}</span>
+    <span class="mk-idx-spark" aria-hidden="true">${chart(q, range, { base: false })}</span>
   </a>`;
+
+// The row of indexes fades at an end with more past it.
+function edges(strip) {
+  if (!strip) return;
+  const more = [strip.scrollLeft > 2 && 'left', strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2 && 'right'].filter(Boolean).join(' ');
+  if (strip.dataset.more !== more) strip.dataset.more = more;
+}
 
 let settings = null;
 let range = '1d';
@@ -288,12 +336,19 @@ function render(data, meta) {
     return;
   }
   const m = marketOf.get('1d') || marketState(data);
-  $('#stocks-state').textContent = marketText(m, settings.clock24);
+  // Narrow, the head stays one line and this gets cut short: all of it is in the tooltip.
+  $('#stocks-state').textContent = $('#stocks-state').title = marketText(m, settings.clock24);
   $('#stocks-state').className = `head-meta${m.isOpen ? ' open' : ''}`;
   $('#stocks-updated').textContent = meta.error ? "couldn't refresh" : data.keyNote ? 'check the Finnhub key' : '';
   $('#stocks-updated').title = data.keyNote ? `${data.keyNote}. It’s in Settings → Markets.` : '';
-  // Up to four in a column, with names; five to eight in two side by side (styles.css).
-  body.innerHTML = `${data.indexes.length ? `<div class="mk-idxs">${data.indexes.map((q) => indexChip(q, range)).join('')}</div>` : ''}<ol class="tickers${data.quotes.length > 4 ? ' two' : ''}">${data.quotes.map((q) => row(q, range)).join('')}</ol>`;
+  // Up to four in a column, with names; five to eight in two side by side (styles.css). The
+  // indexes keep to one row, however many: it scrolls sideways (see wire).
+  const strip = body.querySelector('.mk-idxs');
+  const at = strip?.scrollLeft || 0;
+  body.innerHTML = `${data.indexes.length ? `<div class="mk-idxs">${data.indexes.map((q) => indexChip(q, range)).join('')}</div>` : ''}<ol class="tickers${data.quotes.length > 4 ? ' two' : ''}">${data.quotes.map((q, i) => row(q, range, i)).join('')}</ol>`;
+  const next = body.querySelector('.mk-idxs');
+  if (next) next.scrollLeft = at;
+  edges(next);
 }
 
 function tickerItems(data) {
@@ -350,6 +405,25 @@ function load(r, force) {
 let wired = false;
 function wire() {
   wired = true;
+  const body = $('#stocks-body');
+  // The row of indexes scrolls sideways with a mouse wheel too, not just a trackpad, while it has
+  // more to show that way; at its ends the wheel scrolls the page as usual.
+  body.addEventListener(
+    'wheel',
+    (e) => {
+      const strip = e.target.closest('.mk-idxs');
+      if (!strip || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      const max = strip.scrollWidth - strip.clientWidth;
+      if (max <= 0 || (e.deltaY < 0 && strip.scrollLeft <= 0) || (e.deltaY > 0 && strip.scrollLeft >= max)) return;
+      e.preventDefault();
+      strip.scrollLeft += e.deltaY;
+    },
+    { passive: false },
+  );
+  body.addEventListener('scroll', (e) => e.target.matches?.('.mk-idxs') && edges(e.target), true);
+  // A logo that doesn't load leaves the symbol's letter showing.
+  body.addEventListener('error', (e) => e.target.matches?.('.tk-logo img') && e.target.remove(), true);
+  new ResizeObserver(() => edges(body.querySelector('.mk-idxs'))).observe(body);
   $('#stocks-ranges').addEventListener('click', (e) => {
     const b = e.target.closest('[data-range]');
     if (!b || b.dataset.range === range) return;

@@ -177,7 +177,11 @@ export function showToast(message, undo) {
 // `times`, points sit by time, across `span` ([start, end]) when given, so today's line can stop
 // short of the closing bell; `base` draws a dashed line at that value (the previous close).
 // styles.css (.spark) colors it with the text color around it.
-export function sparkline(values, { times = null, span = null, base = null, cls = 'spark' } = {}) {
+// With `fade`, the area under the line fades to nothing instead of a flat wash; with `dot`, the
+// latest value gets a dot (a zero-length line with round ends, so it stays round however the
+// chart is stretched).
+let fades = 0;
+export function sparkline(values, { times = null, span = null, base = null, cls = 'spark', fade = false, dot = false } = {}) {
   const pts = values.map((v, i) => [times ? times[i] : i, v]).filter(([x, v]) => Number.isFinite(x) && Number.isFinite(v));
   if (pts.length < 2) return '';
   const [x0, x1] = span || [pts[0][0], pts.at(-1)[0]];
@@ -190,7 +194,15 @@ export function sparkline(values, { times = null, span = null, base = null, cls 
   const X = (x) => (((x - x0) / (x1 - x0 || 1)) * W).toFixed(2);
   const Y = (v) => (2 + (1 - (v - lo) / (hi - lo)) * (H - 4)).toFixed(2);
   const line = pts.map(([x, v]) => `${X(x)},${Y(v)}`);
-  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="M${X(pts[0][0])},${H}L${line.join('L')}L${X(pts.at(-1)[0])},${H}Z"/>${
+  const id = fade ? `spark-fade-${++fades}` : '';
+  const [lx, ly] = [X(pts.at(-1)[0]), Y(pts.at(-1)[1])];
+  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${
+    fade
+      ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>`
+      : ''
+  }<path class="spark-area${fade ? ' faded' : ''}" d="M${X(pts[0][0])},${H}L${line.join('L')}L${lx},${H}Z"${fade ? ` style="fill: url(#${id})"` : ''}/>${
     Number.isFinite(base) ? `<line class="spark-base" x1="0" x2="${W}" y1="${Y(base)}" y2="${Y(base)}"/>` : ''
-  }<polyline class="spark-line" points="${line.join(' ')}"/></svg>`;
+  }<polyline class="spark-line" points="${line.join(' ')}"/>${
+    dot ? `<line class="spark-halo" x1="${lx}" y1="${ly}" x2="${lx}" y2="${ly}"/><line class="spark-dot" x1="${lx}" y1="${ly}" x2="${lx}" y2="${ly}"/>` : ''
+  }</svg>`;
 }

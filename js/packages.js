@@ -740,7 +740,10 @@ function paintCard() {
     local.set(SHOWN, { at: Date.now(), list: shown });
   }
   $('#card-deliveries').classList.toggle('is-empty', !shown.length);
-  const none = settingsRef?.packages.fromMail === false ? 'Nothing being tracked. Add a tracking number in Settings → Package tracking.' : 'Nothing on the way. Shipping emails show up here with their delivery dates.';
+  const none =
+    settingsRef?.packages.fromMail === false
+      ? 'Nothing being tracked. <button class="linklike" type="button" data-open-settings="packages">Add a tracking number</button>.'
+      : 'Nothing on the way. Shipping emails show up here with their delivery dates.';
   body.innerHTML = shown.length ? deliveryRows(shown) : `<p class="quiet">${none}</p>`;
   setTicker(
     'deliveries',
