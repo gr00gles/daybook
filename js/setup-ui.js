@@ -6,7 +6,7 @@ import { googleConfigured, googleAccount, connectGoogle, disconnectGoogle } from
 import { listGoogleCalendars, listOutlookCalendars } from './calendar.js';
 import { discoverGmailAccounts, gmailAllowed, GMAIL_SIGN_IN } from './mail.js';
 import { lastShippingReport } from './shipmail.js';
-import { connect as msConnect, disconnect as msDisconnect, msAccount, adminConsentUrl, graph } from './msauth.js';
+import { connect as msConnect, reconnect as msReconnect, disconnect as msDisconnect, msAccount, adminConsentUrl, graph } from './msauth.js';
 import { msClientId, GMAIL_FOLDERS, unreadFolders, shippingFolders } from './settings.js';
 import { icon } from './icons.js';
 
@@ -235,7 +235,8 @@ export function mountOutlook(el, draft, changed, { onConnected } = {}) {
     }
     if (s.account) {
       el.innerHTML = `
-        <div class="acct-row">${connected(s.account)}<button class="btn small" type="button" data-o="disconnect">Disconnect</button></div>
+        <div class="acct-row">${connected(s.account)}<button class="btn small" type="button" data-o="reconnect">${s.busy ? 'Signing in…' : 'Sign in again'}</button><button class="btn small" type="button" data-o="disconnect">Disconnect</button></div>
+        ${s.error ? `<p class="notice warn">${esc(s.error)}</p>` : ''}
         <div class="row-actions">
           <label class="check"><input type="checkbox" data-o="mail"${draft.outlook.mail ? ' checked' : ''}><span>Show Outlook mail</span></label>
           <label class="check"><input type="checkbox" data-o="calendar"${draft.outlook.calendar ? ' checked' : ''}><span>Show Outlook calendars</span></label>
@@ -284,6 +285,20 @@ export function mountOutlook(el, draft, changed, { onConnected } = {}) {
       } catch (err) {
         if (err.code === 'needs-admin') s.adminUrl = err.adminUrl;
         else s.error = err.message || String(err);
+      }
+      s.busy = false;
+      paint();
+    } else if (action === 'reconnect') {
+      if (s.busy) return;
+      Object.assign(s, { busy: true, error: '' });
+      paint();
+      try {
+        s.account = (await msReconnect(msClientId(draft))).account;
+        changed('outlook');
+        loadFolders();
+        loadCalendars(true);
+      } catch (err) {
+        s.error = err.code === 'needs-admin' ? err.message : err.message || String(err);
       }
       s.busy = false;
       paint();

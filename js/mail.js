@@ -278,7 +278,7 @@ function inboxUrl(src) {
 function notice(src) {
   const label = esc(sourceLabel(src));
   if (src.error?.code === 'needs-connect')
-    return `<div class="notice warn"><p>${esc(src.error.message)}.</p><button class="btn small" type="button" data-open-settings="accounts">Reconnect Outlook</button></div>`;
+    return `<div class="notice warn"><p>${esc(src.error.message)}.</p><button class="btn small" type="button" data-ms-reconnect>Reconnect Outlook</button></div>`;
   if (src.error)
     return `<p class="notice warn">${label}: ${esc(errorText(src.error))}.${src.data ? ` Showing mail from ${updatedText(src.at).replace('updated ', '')}.` : ''}</p>`;
   return '';

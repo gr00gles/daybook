@@ -149,6 +149,17 @@ export async function connect(clientId) {
   return auth;
 }
 
+// Signs the stored account in again (after its sign-in expired), keeping its permissions.
+export async function reconnect(clientId) {
+  clientId = clientId.trim();
+  const prev = await local.get(KEY);
+  if (!prev || prev.clientId !== clientId) return connect(clientId);
+  const next = await authorize(clientId, true, prev);
+  const saved = { ...prev, ...next, username: next.username || prev.username, tid: next.tid || prev.tid, personal: next.personal ?? prev.personal, scope: prev.scope || next.scope };
+  await local.set(KEY, saved);
+  return saved;
+}
+
 export async function disconnect() {
   await local.remove([KEY, 'cache:outlook-mail', 'cache:cal:outlook']);
 }
