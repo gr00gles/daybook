@@ -1373,8 +1373,10 @@ a.chip:hover { background: var(--fill-2); }
 .mday:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
 .mday.out { background: transparent; }
 .mday.out .mnum { color: var(--faint); font-weight: 400; }
-.mday.past:not(.today) .mevs { opacity: .55; }
+.mday.past:not(.today) :is(.mevs, .mmore) { opacity: .55; }
 .mday.sel { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent); }
+/* The day's number, with the +N for events that don't fit at the other end of its row. */
+.mtop { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-width: 0; }
 .mnum {
   align-self: flex-start;
   display: inline-grid;
@@ -1404,7 +1406,16 @@ a.chip:hover { background: var(--fill-2); }
 .mev::before { content: ""; position: absolute; left: 2px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--c); }
 .mev.all { padding-left: 6px; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--ink); }
 .mev.all::before { display: none; }
-.mmore { padding-left: 3px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.mmore { padding-right: 3px; font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+/* Up to three events a day; in a column too short for them, two or one (layout.js sets
+   data-per-day), and the +N counts the rest (month.js gives each event the number a day must
+   show for it to show, and the +N its count for each). */
+.mmore::before { content: attr(data-m3); }
+#card-month[data-per-day="2"] .mmore::before { content: attr(data-m2); }
+#card-month[data-per-day="1"] .mmore::before { content: attr(data-m1); }
+#card-month:not([data-per-day]) .mmore:not([data-m3]),
+#card-month[data-per-day="2"] :is(.mmore:not([data-m2]), .mev[data-lv="3"]),
+#card-month[data-per-day="1"] .mev:not([data-lv="1"]) { display: none; }
 /* A holiday's day looks like any other, with its emblem in the corner, which wiggles under the
    pointer and when the day is clicked (month.js). Its name is on the Today card. */
 .mday.hol { position: relative; overflow: hidden; }
@@ -1816,8 +1827,22 @@ a.chip:hover { background: var(--fill-2); }
 #card-stocks > .card-head { flex-wrap: nowrap; align-items: center; margin-bottom: 8px; }
 #card-stocks > .card-head > h2 { flex: none; }
 #stocks-state, #stocks-updated { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The state's first word ("Closed") stays whole; what follows the dot is cut short first. */
+#stocks-state { display: flex; align-items: center; }
+#stocks-state::before, #stocks-state > .st-word { flex: none; }
+#stocks-state > .st-more { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#stocks-updated:empty { display: none; }
 .mk-ranges { flex: none; gap: 1px; margin: -2px -6px -2px auto; padding: 2px; }
-.mk-ranges .tab { padding: 3px 8px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.mk-ranges .tab { padding: 3px 7px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+/* The card is a container of its own for its head: narrow, the tabs tighten, and narrower still
+   the state's words give way to its dot rather than show a word cut off. */
+#card-stocks { container: markets / inline-size; }
+@container markets (max-width: 330px) {
+  .mk-ranges .tab { padding-inline: 5px; }
+}
+@container markets (max-width: 270px) {
+  #stocks-state > * { display: none; }
+}
 #card-stocks .stamp:not(:empty) + .mk-ranges { margin-left: 0; }
 
 /* A small line chart (util.js sparkline), in the color of the text around it. */
@@ -1886,7 +1911,8 @@ a.chip:hover { background: var(--fill-2); }
 }
 .tickers > li { display: flex; }
 .tickers > li > .tk { flex: 1; min-width: 0; padding-block: 0; }
-#card-stocks.fixed { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+/* minmax(0, 1fr): as wide as the card, never as wide as the head's line of text. */
+#card-stocks.fixed { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
 #card-stocks.fixed > .card-body { display: flex; flex-direction: column; min-height: 0; }
 #card-stocks.fixed .tickers { flex: 1; min-height: 0; grid-template-rows: repeat(4, minmax(var(--tk-min), var(--tk-row))); }
 .tk {
@@ -1952,7 +1978,7 @@ a.chip:hover { background: var(--fill-2); }
 }
 /* Two columns: the logo, the symbol, a small chart, the price and the change in percent (the
    change in dollars and the name are in the row's tooltip). Narrower, the chart goes, then the
-   logo, then the price. */
+   price moves under the symbol (the rows get a little taller), then the logo goes. */
 .tickers.two .tk { grid-template-columns: auto minmax(0, 1fr) minmax(28px, 44px) auto auto; gap: 8px; }
 .tickers.two .tk-logo { width: 22px; height: 22px; font-size: 11px; }
 .tickers.two .tk-logo img { padding: 4px; }
@@ -1965,12 +1991,21 @@ a.chip:hover { background: var(--fill-2); }
   .tickers.two .tk-chart { display: none; }
 }
 @container (max-width: 430px) {
-  .tickers.two .tk { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .tickers.two .tk-logo { display: none; }
+  .tickers.two { --tk-min: 40px; --tk-row: 52px; }
+  .tickers.two .tk { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 6px; padding-inline: 6px; }
+  .tickers.two .tk-logo { grid-area: 1 / 1 / 3 / 2; width: 24px; height: 24px; font-size: 11.5px; }
+  .tickers.two .tk-id { grid-area: 1 / 2; align-self: end; }
+  .tickers.two .tk-price { grid-area: 2 / 2; justify-items: start; align-self: start; }
+  .tickers.two .tk-sym { font-size: 13px; letter-spacing: 0; }
+  .tickers.two .tk-last { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .tickers.two .tk-pill { grid-area: 1 / 3 / 3 / 4; min-width: 0; padding: 3px 6px; font-size: 11.5px; }
+  .tickers.two .tk-none { grid-area: 2 / 2 / 3 / 4; align-self: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
 }
-@container (max-width: 340px) {
+@container (max-width: 280px) {
   .tickers.two .tk { grid-template-columns: minmax(0, 1fr) auto; }
-  .tickers.two .tk-price { display: none; }
+  .tickers.two .tk-logo { display: none; }
+  .tickers.two :is(.tk-id, .tk-price, .tk-none) { grid-column: 1; }
+  .tickers.two .tk-pill { grid-column: 2; }
 }
 
 /* ---- Teams ------------------------------------------------------------------- */

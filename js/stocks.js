@@ -336,8 +336,12 @@ function render(data, meta) {
     return;
   }
   const m = marketOf.get('1d') || marketState(data);
-  // Narrow, the head stays one line and this gets cut short: all of it is in the tooltip.
-  $('#stocks-state').textContent = $('#stocks-state').title = marketText(m, settings.clock24);
+  // Narrow, the head stays one line and this gets cut short, the part after the dot first
+  // ("Closed · opens…" keeps "Closed"): all of it is in the tooltip.
+  const state = marketText(m, settings.clock24);
+  const [word, ...more] = state.split(' · ');
+  $('#stocks-state').innerHTML = `<span class="st-word">${esc(word)}</span>${more.length ? `<span class="st-more"> · ${esc(more.join(' · '))}</span>` : ''}`;
+  $('#stocks-state').title = state;
   $('#stocks-state').className = `head-meta${m.isOpen ? ' open' : ''}`;
   $('#stocks-updated').textContent = meta.error ? "couldn't refresh" : data.keyNote ? 'check the Finnhub key' : '';
   $('#stocks-updated').title = data.keyNote ? `${data.keyNote}. It’s in Settings → Markets.` : '';
