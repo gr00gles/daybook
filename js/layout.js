@@ -2,34 +2,40 @@
 // edge to set its height, drag the lines between columns to change their widths, switch
 // the board between three columns and four, and turn fitting the window on or off.
 // The layout is saved under its own key in chrome.storage.sync, apart from Settings:
-//   { v: 1, rev: 6, count: 3 | 4, fit: false, cols: { day: [card ids], mail: [...], out: [...] },
+//   { v: 1, rev: 7, count: 3 | 4, fit: false, cols: { day: [card ids], mail: [...], out: [...] },
 //     cols4: { day, mail, out, more }, widths: [fr × 3], widths4: [fr × 4], heights: { id: px } }
 // Three and four columns each keep their own arrangement and widths; heights are shared. With
 // no count saved, windows at least AUTO_FOUR wide get four, arranged as FOUR. Layouts saved
-// before rev 6 keep only their count: the cards moved to the default board.
+// before rev 6 keep only their count: the cards moved to the default board. Rev 7 traded the
+// spots of Markets and Deliveries, so a rev 6 layout comes back with those two swapped (SWAP).
 // Cards are a fixed size: their height comes from the layout, never from what's in them, so
 // they stay put as they refresh. While the columns sit side by side, each column fills the
 // window and its cards split it by SHARE (see split); otherwise each card is its SHARE times
 // UNIT tall. A height set by dragging overrides either. A card with more than fits drops whole
 // items (emails, games, events, list rows) from the end, never a scroll bar. The exception:
-// Unread and Teams, NYS jobs and Today, and Deliveries and the flip card, in one column share
-// their room by how much mail, how many postings or how many packages there are (see LEAN).
+// Unread and Teams, NYS jobs and Today, and Deliveries and the month or the flip card, in one
+// column share their room by how much mail, how many postings or how many packages there are
+// (see LEAN).
 // Cards a saved layout doesn't name (a card added in a later version) keep their default spot.
 import { $, $$, esc, showPop, zoom, rectOf } from './util.js';
 import { icon } from './icons.js';
 import { loadSettings, saveSettings, defaultBoard } from './settings.js';
 
 const KEY = 'layout';
-const REV = 6;
+const REV = 7;
 const DEFAULT_WIDTHS = { 3: [1.1, 1.2, 1], 4: [1, 1.3, 1, 0.9] };
-// Three columns are as in newtab.html: Today and NYS jobs, the month and Markets, Unread, the
-// flip card, Deliveries and Teams. Four give the flip card and Deliveries a column of their own.
+// Three columns are as in newtab.html: Today and NYS jobs, the month and Deliveries, Unread, the
+// flip card, Markets and Teams. Four give the flip card and Markets a column of their own.
+// Markets sits with the flip card, which can give up room, rather than under the month, which
+// can't: the month and Markets together ran past the bottom of the window.
 const FOUR = {
   day: ['card-today', 'card-jobs', 'card-notes'],
-  mail: ['card-month', 'card-stocks'],
+  mail: ['card-month', 'card-deliveries'],
   out: ['card-mail', 'card-teams', 'card-area'],
-  more: ['card-flip', 'card-deliveries', 'card-news', 'card-youtube'],
+  more: ['card-flip', 'card-stocks', 'card-news', 'card-youtube'],
 };
+// The two cards rev 7 swapped (see applyLayout).
+const SWAP = ['card-stocks', 'card-deliveries'];
 const AUTO_FOUR = 1480;
 const MIN_WIDTH = 0.5;
 const MIN_HEIGHT = 140;
@@ -38,19 +44,21 @@ const SHARE = { 'card-today': 3, 'card-month': 3, 'card-mail': 3, 'card-flip': 3
 // The least a card gets when the column is short: the month needs its weeks.
 const FLOOR = { 'card-month': 320 };
 // Cards that keep at least this many items however short the column, taking the room from the
-// cards beside them. The month keeps every event its days show (up to three a day), and Markets
-// its four rows, tight (see needed).
+// cards beside them, unless those are already as short as they go (see giveWay). The month
+// keeps every event its days show (up to three a day, unless that leaves too little room; see
+// giveWay), and Markets its four rows, tight (see needed).
 const KEEP = { 'card-jobs': 2, 'card-deliveries': 4, 'card-teams': 2 };
 // Pairs of cards that share the room the split gives the two of them when they're in one
 // column: the first takes what it needs to show everything (no more, even under MIN_HEIGHT),
 // the second the rest, neither cut below its floor. Teams grows as the mail goes down, taking
 // all but one line when there's none.
 // With `cap`, the first takes no more than the split gave it: NYS jobs gives Today the room its
-// postings don't need, but never takes any of Today's, and Deliveries the flip card the room its
-// packages don't.
+// postings don't need, but never takes any of Today's, and Deliveries the month or the flip card
+// the room its packages don't.
 const LEAN = [
   ['card-mail', 'card-teams'],
   ['card-jobs', 'card-today', { cap: true }],
+  ['card-deliveries', 'card-month', { cap: true }],
   ['card-deliveries', 'card-flip', { cap: true }],
 ];
 const UNIT = 150; // pixels a share is worth when the cards don't fit the window
@@ -154,8 +162,10 @@ const share = (card) => SHARE[card.id] || 2;
 // their tightest (styles.css spreads them out in a taller card).
 function needed(card) {
   if (card.id === 'card-month' || card.id === 'card-stocks') return card.offsetHeight;
-  const k = KEEP[card.id];
-  if (!k) return 0;
+  return KEEP[card.id] ? heightWith(card, KEEP[card.id]) : 0;
+}
+// A card's own height showing only its first k items (all of its empty state with none).
+function heightWith(card, k) {
   const items = itemsOf(card);
   showFirst(items, k);
   const h = card.offsetHeight;
@@ -163,6 +173,43 @@ function needed(card) {
   return h;
 }
 const floorOf = (card) => Math.max(FLOOR[card.id] || MIN_HEIGHT, needed(card));
+
+// When a column can't hold every card's floor, cards give way rather than push the column past
+// the bottom: first the cards that keep a number of items (KEEP) go down to one if need be (under
+// MIN_HEIGHT if that's shorter), so Deliveries under a busy month shows fewer packages; then the
+// month shows two events a day instead of three, then one (data-per-day; the +N on each day
+// counts the rest). Markets keeps its rows.
+function giveWay(col, cards, room, floors) {
+  const gap = parseFloat(getComputedStyle(col).rowGap) || 0;
+  let over = gap * Math.max(0, cards.length - 1) - room;
+  for (const c of cards) over += layout.heights[c.id] ? Math.max(MIN_HEIGHT, layout.heights[c.id]) : floors.get(c);
+  const month = cards.find((c) => c.id === 'card-month' && !layout.heights[c.id]);
+  // Kept only if it makes the month shorter: in a narrow column its events are dots in a row.
+  const perDay = (n) => {
+    if (!month || over <= 0) return;
+    const before = month.getAttribute('data-per-day');
+    month.dataset.perDay = n;
+    const gain = floors.get(month) - floorOf(month);
+    if (gain <= 0) {
+      if (before) month.dataset.perDay = before;
+      else month.removeAttribute('data-per-day');
+      return;
+    }
+    floors.set(month, floors.get(month) - gain);
+    over -= gain;
+  };
+  for (const c of cards) {
+    if (over <= 0) break;
+    if (!KEEP[c.id] || layout.heights[c.id]) continue;
+    const least = Math.min(FLOOR[c.id] || MIN_HEIGHT, heightWith(c, 1));
+    const give = Math.min(over, floors.get(c) - least);
+    if (give <= 0) continue;
+    floors.set(c, floors.get(c) - give);
+    over -= give;
+  }
+  perDay(2);
+  perDay(1);
+}
 
 // Back to a card's own height, with every item, for measuring.
 function release(card) {
@@ -182,7 +229,8 @@ function fix(card, h) {
 // Splits `room` pixels between a column's cards: those with a height set by dragging keep it,
 // and the others share the rest by SHARE, none below its floor (floors, by card). With every
 // height set, the last card still takes what's left, so the column ends at the bottom. When the
-// floors don't fit, the column runs past the bottom rather than cutting a card below MIN_HEIGHT.
+// floors don't fit, the column runs past the bottom rather than cutting a card below MIN_HEIGHT
+// (or below its floor, for a card that gave way to less; see giveWay).
 function split(col, cards, room, floors) {
   const floor = (c) => floors.get(c);
   const gap = parseFloat(getComputedStyle(col).rowGap) || 0;
@@ -201,7 +249,7 @@ function split(col, cards, room, floors) {
     free -= floor(low);
     flex = flex.filter((c) => c !== low);
   }
-  for (const c of flex) h.set(c, Math.max(MIN_HEIGHT, (free * share(c)) / total()));
+  for (const c of flex) h.set(c, Math.max(Math.min(MIN_HEIGHT, floor(c)), (free * share(c)) / total()));
   return cards.map((c) => h.get(c));
 }
 
@@ -253,11 +301,14 @@ function tuckTicker() {
 function fitBoard() {
   const across = layout.fit !== false && allAcross();
   const bottom = innerHeight / zoom() - FIT_BOTTOM - ($('#credits')?.offsetHeight || 0);
+  // The month back to three events a day (see giveWay), wherever it is.
+  for (const c of $$('[data-per-day]')) c.removeAttribute('data-per-day');
   for (const col of columns()) {
     const cards = cardsIn(col).filter(shown);
     cardsIn(col).forEach(release);
     const top = rectOf(col).top + scrollY / zoom();
     const floors = new Map(cards.map((c) => [c, floorOf(c)]));
+    if (across) giveWay(col, cards, bottom - top, floors);
     const heights = lean(cards, across ? split(col, cards, bottom - top, floors) : cards.map((c) => layout.heights[c.id] || Math.max(share(c) * UNIT, floors.get(c))), floors);
     cards.forEach((card, i) => fix(card, heights[i]));
   }
@@ -290,20 +341,36 @@ function watchCards() {
   document.fonts?.ready.then(scheduleFit);
 }
 
+// A saved arrangement ({ column: [card ids] }) with the two SWAP cards in each other's spots,
+// where it has both.
+function swapped(cols) {
+  if (!cols) return cols;
+  const out = Object.fromEntries(Object.entries(cols).map(([key, ids]) => [key, Array.isArray(ids) ? [...ids] : ids]));
+  const [a, b] = SWAP.map((id) => Object.values(out).find((ids) => Array.isArray(ids) && ids.includes(id)));
+  if (!a || !b) return out;
+  const [i, j] = [a.indexOf(SWAP[0]), b.indexOf(SWAP[1])];
+  a[i] = SWAP[1];
+  b[j] = SWAP[0];
+  return out;
+}
+
 // Runs before the cards render, so a saved layout doesn't jump into place.
 export async function applyLayout() {
   try {
     const saved = (await chrome.storage.sync.get(KEY))[KEY];
     if (saved?.v === 1) layout.count = [3, 4].includes(saved.count) ? saved.count : null;
-    if (saved?.v === 1 && saved.rev === REV)
+    // A rev 6 layout keeps its arrangement with Markets and Deliveries in each other's spots,
+    // and drops any height dragged for those two: it was set for the other spot.
+    const old = saved?.rev === 6;
+    if (saved?.v === 1 && (saved.rev === REV || old))
       layout = {
         ...layout,
         fit: saved.fit !== false,
-        cols: saved.cols || {},
-        cols4: saved.cols4 || null,
+        cols: (old ? swapped(saved.cols) : saved.cols) || {},
+        cols4: (old ? swapped(saved.cols4) : saved.cols4) || null,
         widths: saved.widths?.length === 3 ? saved.widths : null,
         widths4: saved.widths4?.length === 4 ? saved.widths4 : null,
-        heights: saved.heights || {},
+        heights: Object.fromEntries(Object.entries(saved.heights || {}).filter(([id]) => !old || !SWAP.includes(id))),
       };
   } catch {}
   defaults = Object.fromEntries(allColumns().map((col) => [colKey(col), cardsIn(col).map((c) => c.id)]));

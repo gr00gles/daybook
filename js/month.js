@@ -73,11 +73,15 @@ function cell(d0, events, now, week, c) {
   const past = d0 < startOfDay(now);
   const list = dayEvents(events, d0);
   const hols = holidays(d0, list);
-  // Bars over this day take some of its room; the rest go to its own events.
+  // Bars over this day take some of its room; the rest go to its own events, and the +N beside
+  // the day's number counts what doesn't fit. A column too short for SHOWN_PER_DAY has the card
+  // show two or one (layout.js sets data-per-day, styles.css hides the rest): each event says how
+  // many a day must show for it to show (data-lv), and the +N its count for each (data-m1 to
+  // data-m3, left out when nothing is left over).
   const singles = list.filter((e) => !spansDays(e));
-  const room = Math.max(1, SHOWN_PER_DAY - week.lanes);
-  const shown = singles.slice(0, room);
-  const more = singles.length - shown.length + week.hidden[c];
+  const room = (n) => Math.max(1, n - week.lanes);
+  const shown = singles.slice(0, room(SHOWN_PER_DAY));
+  const more = (n) => singles.length - Math.min(singles.length, room(n)) + week.hidden[c];
   const label = `${d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}${hols.map((h) => `, ${h.name}`).join('')}: ${list.length ? `${list.length} event${list.length === 1 ? '' : 's'}` : 'nothing scheduled'}`;
   // The whole day dresses up for a holiday, even one a calendar already names.
   const festive = settingsRef.show.sky ? holidaysOn(d0).find((h) => !h.clock) : null;
@@ -85,18 +89,21 @@ function cell(d0, events, now, week, c) {
   const selected = shownDay() === d0;
   const cls = ['mday', outside && 'out', today && 'today', past && 'past', selected && 'sel', festive && 'hol', festive && jiggle === d0 && 'jiggle'].filter(Boolean).join(' ');
   return `<button type="button" class="${cls}" data-day="${d0}" aria-label="${esc(label)}"${selected ? ' aria-pressed="true"' : ''}${hols.length ? ` title="${esc(hols.map((h) => h.name).join(', '))}"` : ''}${theme ? ` style="--hol: ${theme.color}" data-hol="${theme.id}" data-glyph="${esc(theme.glyph)}"` : ''}>
-    <span class="mnum">${d.getDate()}</span>
+    <span class="mtop"><span class="mnum">${d.getDate()}</span>${more(1) > 0 ? `<span class="mmore"${[1, 2, 3].map((n) => (more(n) > 0 ? ` data-m${n}="+${more(n)}"` : '')).join('')}></span>` : ''}</span>
     ${week.lanes ? '<span class="mlanes" aria-hidden="true"></span>' : ''}
     <span class="mevs">${shown
-      .map((e) => (e.game?.us && e.game.them ? gameChip(e) : `<span class="mev${e.allDay ? ' all' : ''}${e.logo ? ' logo' : ''}" style="--c: ${colorVar(e.color)}">${e.logo ? `<img src="${esc(safeUrl(e.logo))}" alt="" width="12" height="12" loading="lazy">` : ''}${esc(e.title)}</span>`))
-      .join('')}${more > 0 ? `<span class="mmore">+${more}</span>` : ''}</span>
+      .map((e, i) => {
+        const lv = i ? i + 1 + week.lanes : 1;
+        return e.game?.us && e.game.them ? gameChip(e, lv) : `<span class="mev${e.allDay ? ' all' : ''}${e.logo ? ' logo' : ''}" data-lv="${lv}" style="--c: ${colorVar(e.color)}">${e.logo ? `<img src="${esc(safeUrl(e.logo))}" alt="" width="12" height="12" loading="lazy">` : ''}${esc(e.title)}</span>`;
+      })
+      .join('')}</span>
   </button>`;
 }
 
 // A game: the two teams' logos, vs or @ between them; the names are in its tooltip.
-const gameChip = (e) => {
+const gameChip = (e, lv) => {
   const logo = (src) => `<img src="${esc(safeUrl(src))}" alt="" width="14" height="14" loading="lazy">`;
-  return `<span class="mev game" title="${esc(e.title)}">${logo(e.game.us)}<span class="mvs">${e.game.away ? '@' : 'vs'}</span>${logo(e.game.them)}</span>`;
+  return `<span class="mev game" data-lv="${lv}" title="${esc(e.title)}">${logo(e.game.us)}<span class="mvs">${e.game.away ? '@' : 'vs'}</span>${logo(e.game.them)}</span>`;
 };
 
 function bar({ e, c0, span, lane, before, after }) {
