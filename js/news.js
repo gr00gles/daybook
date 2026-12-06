@@ -90,7 +90,7 @@ export const feedList = (S) => [
 export async function refreshNews(S, forceRefresh) {
   feeds = feedList(S);
   if (!feeds.length) {
-    $('#news-body').innerHTML = '<p class="quiet is-empty">Pick a few topics in Settings.</p>';
+    $('#news-body').innerHTML = '<p class="quiet is-empty">No topics picked yet. <button class="linklike" type="button" data-open-settings="news">Pick a few</button>.</p>';
     return;
   }
   if (!active || !feeds.some((f) => f.id === active)) {
