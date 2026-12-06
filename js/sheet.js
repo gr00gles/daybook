@@ -61,7 +61,7 @@ const PAGES = {
   area: { label: 'Around you', icon: 'pin', group: 'cards', show: ['area'], about: 'Concerts, shows, festivals and games near you.' },
   youtube: { label: 'YouTube', icon: 'video', group: 'cards', show: ['youtube'], about: 'New uploads from the channels you subscribe to.' },
   shortcuts: { label: 'Shortcuts and notes', icon: 'link', group: 'cards', show: ['shortcuts', 'notes'], about: 'Groups of sites, your most visited sites, and the notes card.' },
-  general: { label: 'General', icon: 'gear', group: 'you', about: 'Your name, the theme, the clock and temperature units, and backups of your settings.' },
+  general: { label: 'General', icon: 'gear', group: 'you', about: 'The theme, the clock and temperature units, and backups of your settings.' },
   accounts: { label: 'Accounts', icon: 'person', group: 'you', about: 'Google Calendar, Gmail and Outlook.' },
   search: { label: 'Search and AI', icon: 'search', group: 'you', about: 'The search box, and answers from Claude, ChatGPT and Gemini.' },
 };
@@ -769,9 +769,58 @@ function clearMarks() {
   CSS.highlights?.delete('set-find');
 }
 
+// Searching compares lower case, with dashes as spaces ("24 hour" finds "24-hour") and curly
+// apostrophes as straight ones: a character for a character, so a match is marked where it is.
+const fold = (s) => s.toLowerCase().replace(/[-‐‑‒–—]/g, ' ').replace(/’/g, "'");
+// Words that don't say which setting is meant: "change the clock" looks for the clock.
+const FILLER = new Set('a an the my i me to of for in is it and or how do can where what change set setting settings up make want use'.split(' '));
+function searchWords(text) {
+  const all = fold(text).replace(/colour/g, 'color').replace(/favourite/g, 'favorite').split(/\s+/).filter(Boolean);
+  const words = all.filter((w) => !FILLER.has(w));
+  return words.length ? words : all;
+}
+// Other words people look for a part of Settings with, where the part doesn't say them itself:
+// for a page (by its id), words that find all of it, and for a part of one (by the id of its
+// section), words that find that part.
+const ALSO = {
+  news: 'news',
+  stocks: 'stocks',
+  mail: 'email',
+  teams: 'sports',
+  youtube: 'videos',
+  shortcuts: 'bookmarks favorites',
+  weather: 'forecast rain snow',
+  flip: 'rotate',
+  accounts: 'sign in login',
+  search: 'search engine',
+  general: 'preferences',
+  'set-overview': 'move rearrange reorder drag resize size height width columns layout reset',
+  'set-cards': 'show hide remove delete turn off disable enable news stocks email',
+  'set-sections': 'show hide remove delete turn off disable enable',
+  'set-flip': 'rotate rotating carousel cycle slideshow tabs',
+  'set-calendars': 'ics icloud subscribe url schedule agenda',
+  'set-travel': 'commute drive driving leave home directions',
+  'set-packages': 'parcels shipments orders shipping ups fedex usps dhl',
+  'set-location': 'zip code zipcode postal home town city address',
+  'set-stocks': 'shares portfolio holdings tickers symbols quotes',
+  'set-indexes': 'market s&p dow nasdaq',
+  'set-jobs-alerts': 'notifications notify reminders',
+  'set-jobs': 'careers vacancies postings filters civil service',
+  'set-teams': 'sports scores games',
+  'set-news': 'rss feeds sources',
+  'set-area': 'concerts shows festivals tickets nearby local',
+  'set-youtube': 'videos subscriptions channels',
+  'set-sites': 'bookmarks favorites links quick links speed dial',
+  'set-you': 'dark mode light mode night mode appearance 24 hour military time metric imperial units',
+  'set-backup': 'export import download upload file save transfer another computer',
+  'set-accounts': 'sign in log in login sign out log out disconnect connect reconnect welcome onboarding first time setup start over',
+  'set-search': 'search engine search box bang',
+  'set-ai': 'chatbot assistant openai anthropic',
+};
+
 // Marks every place the words show on the pages showing (CSS Custom Highlights, so the page
 // itself doesn't change), and opens folded-away text that has them.
-function mark(q) {
+function mark(words) {
   if (!globalThis.Highlight || !CSS.highlights) return 0;
   const ranges = [];
   for (const sec of $$('#settings .set-page:not([hidden]) :is(section, .page-head, .set-note):not([hidden])')) {
@@ -779,13 +828,15 @@ function mark(q) {
       acceptNode: (n) => (n.parentElement.closest('option, select, script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     for (let n; (n = walk.nextNode()); ) {
-      const text = n.textContent.toLowerCase();
-      for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + q.length)) {
-        const r = new Range();
-        r.setStart(n, i);
-        r.setEnd(n, i + q.length);
-        ranges.push(r);
-        n.parentElement.closest('details')?.setAttribute('open', '');
+      const text = fold(n.textContent);
+      for (const w of words) {
+        for (let i = text.indexOf(w); i >= 0; i = text.indexOf(w, i + w.length)) {
+          const r = new Range();
+          r.setStart(n, i);
+          r.setEnd(n, i + w.length);
+          ranges.push(r);
+          n.parentElement.closest('details')?.setAttribute('open', '');
+        }
       }
     }
   }
@@ -801,21 +852,32 @@ function markNav() {
   }
 }
 
-// Searching shows every page at once, with only the parts that mention what was typed (or all
-// of a page whose name or description matches), the words marked where they are.
+// Searching shows every page at once, with only the parts that have what was typed (or all of a
+// page whose name and description have it), marked where it is: the words together as typed
+// ("sign out") where they're anywhere together, and otherwise every word on its own, in any
+// order. A word can also be in the page's name: "markets key" finds the key on Markets.
 function find(text) {
   query = text.trim();
   clearMarks();
   if (!query) return showPage(page);
-  const q = query.toLowerCase();
-  let pages = 0;
   tickerPage?.paint();
-  for (const p of $$('#settings .set-page')) {
+  const parts = $$('#settings .set-page').map((p) => {
     const info = PAGES[p.dataset.page];
-    const whole = `${info.label} ${info.about}`.toLowerCase().includes(q);
+    const top = fold(`${info.label} ${info.about} ${ALSO[p.dataset.page] || ''}`);
+    const secs = $$('section, .set-note', p).map((sec) => ({ sec, hay: fold(`${sec.textContent} ${ALSO[sec.id] || ''}`) }));
+    return { p, top, secs };
+  });
+  const inPart = (terms, top, hay) => terms.every((w) => hay.includes(w) || top.includes(w));
+  const typed = fold(query).replace(/\s+/g, ' ');
+  const phrase = typed.includes(' ') ? [typed] : null;
+  const together = phrase && parts.some(({ top, secs }) => inPart(phrase, top, '') || secs.some(({ hay }) => inPart(phrase, top, hay)));
+  const words = together ? phrase : searchWords(query);
+  let pages = 0;
+  for (const { p, top, secs } of parts) {
+    const whole = inPart(words, top, '');
     let shown = 0;
-    for (const sec of $$('section, .set-note', p)) {
-      sec.hidden = !whole && !sec.textContent.toLowerCase().includes(q);
+    for (const { sec, hay } of secs) {
+      sec.hidden = !whole && !inPart(words, top, hay);
       if (!sec.hidden) shown++;
     }
     p.hidden = !shown && !whole;
@@ -823,7 +885,7 @@ function find(text) {
   }
   for (const b of $$('#settings .sheet-nav [aria-current]')) b.removeAttribute('aria-current');
   markNav();
-  const n = mark(q);
+  const n = mark(words);
   $('#set-none').hidden = pages > 0;
   $('#set-count').textContent = pages ? `${n || 'All'} on ${pages} ${pages === 1 ? 'page' : 'pages'}` : '';
   $('#settings').scrollTop = 0;

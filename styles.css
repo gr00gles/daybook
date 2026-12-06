@@ -2869,6 +2869,8 @@ button.foot-link { border: 0; background: none; padding: 0; cursor: pointer; fon
 .sheet .acct { padding: 12px 0 14px; border-top: 1px solid var(--line-2); }
 .sheet .acct:first-of-type { border-top: 0; padding-top: 0; }
 .sheet h4 { margin: 0 0 10px; font: 650 14px var(--font-body); color: var(--ink); }
+/* A heading straight after a fold-out or a row of buttons gets room above it. */
+.sheet :is(details.more, .row-actions) + h4 { margin-top: 20px; }
 .sheet details summary { cursor: pointer; font: 600 17px var(--font-display); }
 .sheet details[open] summary { margin-bottom: 12px; }
 

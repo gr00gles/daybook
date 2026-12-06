@@ -59,7 +59,7 @@ function expandIcs(text, from, to) {
 
 async function fetchIcs(url, from, to) {
   const res = await fetch(url.trim().replace(/^webcal:/i, 'https:'), { credentials: 'omit', cache: 'no-store' });
-  if (res.status === 404 || res.status === 403) throw new Error('This calendar link no longer works. Paste a fresh one in Settings.');
+  if (res.status === 404 || res.status === 403) throw Object.assign(new Error('This calendar link no longer works. Paste a fresh one in Settings.'), { code: 'bad-link' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return expandIcs(await res.text(), from, to);
 }
@@ -686,7 +686,12 @@ export function renderAgenda(S) {
     );
   }
   for (const [id, { cal, error, at }] of sources) {
-    if (error && (!id.startsWith('g:') || !googleError)) notices.push(`<p class="notice warn">${esc(cal.name)}: ${esc(errorText(error))}${at ? ` Showing the copy from ${updatedText(at).replace('updated ', '')}.` : ''}</p>`);
+    if (error && (!id.startsWith('g:') || !googleError))
+      notices.push(
+        `<p class="notice warn">${esc(cal.name)}: ${esc(errorText(error))}${at ? ` Showing the copy from ${updatedText(at).replace('updated ', '')}.` : ''}${
+          error.code === 'bad-link' ? ' <button class="linklike" type="button" data-open-settings="calendars">Open calendar settings</button>' : ''
+        }</p>`,
+      );
   }
   for (const cal of S.calendars) {
     if (cal.enabled && !cal.url) notices.push(`<p class="notice warn">${esc(cal.name)} has no iCal link yet. <button class="linklike" type="button" data-open-settings="calendars">Add it in Settings</button>.</p>`);
