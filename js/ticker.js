@@ -22,16 +22,16 @@ import { icon } from './icons.js';
 // sits on the page (`board`: a card, or the top bar), what to hide when it's off the page, the
 // icon its items wear when they share the ticker, and the part of Settings a card's title opens
 // (`settings`: a page, or a section of one; see app.js and flipcard.js). `modes` limits the
-// choices: only cards can go in the flip card (flipcard.js), and the shortcut circles are hidden
-// from the top bar for now (styles.css), so the sites can be in the ticker or off.
+// choices: only cards can go in the flip card (flipcard.js), and the most visited sites are only ever in
+// the ticker, so they have no `card`.
 const TOP = ['card', 'both', 'ticker', 'off'];
 export const TICKER_CARDS = {
   weather: { label: 'Weather', section: 'weather', board: 'Top bar', card: 'now-weather', icon: 'drop', modes: TOP },
   alerts: { label: 'Weather alerts', section: 'alerts', board: 'Top bar', card: 'nw-alert', icon: 'alert', modes: TOP },
   holidays: { label: 'Moon and holidays', section: 'sky', board: 'Top bar', card: 'moon', icon: 'heart', modes: TOP },
-  shortcuts: { label: 'Most visited sites', section: 'shortcuts', board: 'Top bar', card: 'shortcuts', icon: 'link', modes: ['ticker', 'off'] },
+  shortcuts: { label: 'Most visited sites', section: 'shortcuts', board: 'Top bar', icon: 'link', modes: ['ticker', 'off'] },
   today: { label: 'Today', section: 'calendar', board: 'Card', card: 'card-today', icon: 'clock', settings: 'calendar' },
-  month: { label: 'Month', section: 'calendar', board: 'Card', card: 'card-month', icon: 'clock', settings: 'calendar' },
+  month: { label: 'Month', section: 'calendar', board: 'Card', card: 'card-month', icon: 'calendar', settings: 'calendar' },
   // Which inboxes and folders show is under Accounts.
   mail: { label: 'Unread mail', section: 'mail', board: 'Card', card: 'card-mail', icon: 'mail', settings: 'accounts' },
   deliveries: { label: 'Deliveries', section: 'packages', board: 'Card', card: 'card-deliveries', icon: 'box', settings: 'packages' },
@@ -43,7 +43,7 @@ export const TICKER_CARDS = {
   jobs: { label: 'NYS jobs', section: 'jobs', board: 'Card', card: 'card-jobs', icon: 'building', settings: 'jobs' },
   youtube: { label: 'YouTube', section: 'youtube', board: 'Card', card: 'card-youtube', icon: 'video', settings: 'youtube' },
 };
-export const TICKER_MODES = { card: 'Card', both: 'Card and ticker', ticker: 'Ticker only', flip: 'Flip card', off: 'Off' };
+const TICKER_MODES = { card: 'Card', both: 'Card and ticker', ticker: 'Ticker only', flip: 'Flip card', off: 'Off' };
 
 // The kinds of extra (ticker-extras.js), for their icon and name when they share the ticker.
 export const TICKER_EXTRAS = {

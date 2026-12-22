@@ -87,7 +87,7 @@ function cell(d0, events, now, week, c) {
   const festive = settingsRef.show.sky ? holidaysOn(d0).find((h) => !h.clock) : null;
   const theme = festive && holidayTheme(festive);
   const selected = shownDay() === d0;
-  const cls = ['mday', outside && 'out', today && 'today', past && 'past', selected && 'sel', festive && 'hol', festive && jiggle === d0 && 'jiggle'].filter(Boolean).join(' ');
+  const cls = ['mday', outside && 'out', [0, 6].includes(d.getDay()) && 'we', today && 'today', past && 'past', selected && 'sel', festive && 'hol', festive && jiggle === d0 && 'jiggle'].filter(Boolean).join(' ');
   return `<button type="button" class="${cls}" data-day="${d0}" aria-label="${esc(label)}"${selected ? ' aria-pressed="true"' : ''}${hols.length ? ` title="${esc(hols.map((h) => h.name).join(', '))}"` : ''}${theme ? ` style="--hol: ${theme.color}" data-hol="${theme.id}" data-glyph="${esc(theme.glyph)}"` : ''}>
     <span class="mtop"><span class="mnum">${d.getDate()}</span>${more(1) > 0 ? `<span class="mmore"${[1, 2, 3].map((n) => (more(n) > 0 ? ` data-m${n}="+${more(n)}"` : '')).join('')}></span>` : ''}</span>
     ${week.lanes ? '<span class="mlanes" aria-hidden="true"></span>' : ''}

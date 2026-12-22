@@ -91,14 +91,6 @@ export function relTime(ms) {
   return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-export function untilText(ms) {
-  const m = Math.round((ms - Date.now()) / 60000);
-  if (m < 1) return 'now';
-  if (m < 60) return `in ${m} min`;
-  const h = Math.floor(m / 60);
-  return `in ${h}h${m % 60 ? ` ${m % 60}m` : ''}`;
-}
-
 export function updatedText(at) {
   if (!at) return '';
   const m = Math.floor((Date.now() - at) / 60000);
@@ -155,6 +147,14 @@ export function showPop(el, show) {
       leaving.delete(el);
     }, ms),
   );
+}
+
+// A picture that doesn't load leaves its spot empty instead of the browser's torn page, until it
+// gets one that does.
+export function hideBrokenImages() {
+  const mark = (e) => e.target instanceof HTMLImageElement && e.target.classList.toggle('broken', e.type === 'error');
+  for (const type of ['load', 'error']) document.addEventListener(type, mark, true);
+  for (const img of document.images) if (img.complete && !img.naturalWidth) img.classList.add('broken');
 }
 
 // A short message at the bottom of the page, optionally with an Undo button.

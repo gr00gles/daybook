@@ -70,6 +70,9 @@
   --zoom: .9;
   color-scheme: light;
 }
+:root[data-size="compact"] { --zoom: .8; }
+:root[data-size="large"] { --zoom: 1; }
+:root[data-size="larger"] { --zoom: 1.12; }
 :root[data-phase="dawn"] { --bd-top: #f3d4c6; --bd-bottom: #e6e9f4; --bd-a: #ffc6a3; --bd-b: #efc3da; --bd-c: #c9dcf5; }
 :root[data-phase="dusk"] { --bd-top: #dfc8e4; --bd-bottom: #ebe6f0; --bd-a: #f6bfa4; --bd-b: #c3bbef; --bd-c: #efd3e0; }
 :root[data-phase="night"] { --bd-top: #c3cbe4; --bd-bottom: #e3e6ee; --bd-a: #b2bdec; --bd-b: #cdc4e8; --bd-c: #d8dfee; }
@@ -123,6 +126,17 @@
 :root[data-theme="dark"][data-phase="dusk"] { --bd-top: #2a1b3f; --bd-bottom: #080a15; --bd-a: #6a3242; --bd-b: #3d2b72; --bd-c: #152048; }
 :root[data-theme="dark"][data-phase="night"] { --bd-top: #0d1430; --bd-bottom: #04060c; --bd-a: #1d2a66; --bd-b: #2c1f55; --bd-c: #0a2433; }
 
+/* The highlight color picked in Settings → General, for light and for dark (blue is the one
+   above; the swatches there wear the same attribute). */
+[data-accent][data-accent="blue"] { --accent: light-dark(#2456d3, #8db1fb); }
+[data-accent][data-accent="violet"] { --accent: light-dark(#6a3fd0, #b9a2fb); }
+[data-accent][data-accent="teal"] { --accent: light-dark(#0b6f7c, #62cbd6); }
+[data-accent][data-accent="green"] { --accent: light-dark(#1f7340, #74d196); }
+[data-accent][data-accent="amber"] { --accent: light-dark(#8f5600, #efb95a); }
+[data-accent][data-accent="rose"] { --accent: light-dark(#bb2a63, #f79bbb); }
+[data-accent][data-accent="slate"] { --accent: light-dark(#44546a, #b3c1d2); }
+[data-accent][data-accent] { --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent); }
+
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { zoom: var(--zoom); background: var(--bd-bottom); }
@@ -159,6 +173,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Rows inside scrolling lists draw their ring inside, where it can't be clipped. */
 .mail:focus-visible, .pkg:focus-visible, .tk:focus-visible, .ae:focus-visible, .tm-game:focus-visible { outline-offset: -2px; border-radius: 14px; }
 svg { flex: none; }
+img.broken { opacity: 0; }
 .ui-icon { width: 18px; height: 18px; }
 
 /* ---- Sky band ---------------------------------------------------------------- */
@@ -174,7 +189,7 @@ svg { flex: none; }
 /* Quiet text sits straight on the backdrop up here, so it gets a little more weight. */
 .sky-inner { --muted: var(--sky-muted); }
 /* One band, side by side, so the cards start high on the page: the time and date, the search
-   with its shortcuts (kept in the middle while there's room), then today's weather and the
+   (kept in the middle while there's room), then today's weather and the
    toolbar. */
 .sky-inner {
   max-width: var(--page-max);
@@ -598,65 +613,7 @@ kbd {
 .ask-wait span:nth-child(3) { animation-delay: .3s; }
 @keyframes ask-dot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 
-/* One row of engine tabs, however many there are: they tighten, then scroll sideways. */
-.engines { display: flex; justify-content: safe center; gap: 2px; margin-top: 6px; padding-block: 2px; overflow-x: auto; scrollbar-width: none; }
-.engine {
-  flex: none;
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color .15s ease, background-color .15s ease;
-}
-.engine:hover { color: var(--ink); background: var(--fill); }
-.engine.on { color: var(--ink); background: var(--selected); box-shadow: 0 1px 3px var(--glass-shade); }
-
-.shortcuts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(58px, 68px));
-  grid-auto-rows: 0;
-  grid-template-rows: auto;
-  justify-content: center;
-  overflow: hidden;
-  margin-top: 4px;
-}
-/* The engine tabs and the shortcut circles are hidden for now. The default engine is set in
-   Settings, and !m, !y, !c and the other bangs still pick one. */
-.engines, .shortcuts { display: none; }
-.shortcut {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 5px 2px 3px;
-  border-radius: 14px;
-  text-decoration: none;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--ink-2);
-  transition: background-color .15s ease;
-}
-.shortcut img {
-  width: 34px;
-  height: 34px;
-  padding: 8px;
-  border-radius: 50%;
-  background: var(--glass-strong);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-  box-shadow: inset 0 0 0 1px var(--glass-edge), 0 6px 16px -10px var(--glass-shade);
-  transition: transform .2s ease;
-}
-.shortcut span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.shortcut:hover { color: var(--ink); }
-.shortcut:hover img { transform: translateY(-2px); background: var(--control-hover); }
-
-/* Site groups: a tile whose sites pop out as bubbles. */
-button.shortcut { border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 500; }
+/* Site groups, in Settings. */
 .group-icon {
   display: grid;
   place-items: center;
@@ -671,69 +628,10 @@ button.shortcut { border: 0; background: transparent; cursor: pointer; font: inh
   transition: transform .2s ease, background-color .18s ease;
 }
 .group-icon .ui-icon { width: 16px; height: 16px; }
-.shortcut:hover .group-icon { transform: translateY(-2px); background: var(--control-hover); }
-.shortcut.group[aria-expanded="true"] { color: var(--ink); }
-.shortcut.group[aria-expanded="true"] .group-icon { transform: scale(1.08); background: color-mix(in srgb, var(--accent) 14%, var(--glass-strong)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 8px 20px -10px color-mix(in srgb, var(--accent) 60%, transparent); }
 .group-icon.small { width: 30px; height: 30px; }
 .group-icon.small .ui-icon { width: 16px; height: 16px; }
 
-.bubbles {
-  position: absolute;
-  z-index: 25;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  max-width: min(560px, calc(calc(100vw / var(--zoom)) - 24px));
-  padding: 12px;
-  border-radius: 26px;
-  background: var(--glass-pop);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--shadow-lift);
-  opacity: 0;
-  transform: translateY(-6px) scale(.97);
-  transform-origin: top center;
-  transition: opacity .16s ease, transform .2s cubic-bezier(.2, .8, .3, 1.2);
-}
-.bubbles.open { opacity: 1; transform: none; }
-.bubble {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  width: 78px;
-  padding: 8px 4px 6px;
-  border: 0;
-  border-radius: 16px;
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  text-decoration: none;
-  cursor: pointer;
-  opacity: 0;
-  transform: translateY(-4px) scale(.6);
-  transition: opacity .18s ease, transform .26s cubic-bezier(.2, .9, .3, 1.35), background .15s;
-  transition-delay: calc(var(--i, 0) * 28ms), calc(var(--i, 0) * 28ms), 0s;
-}
-.bubbles.open .bubble { opacity: 1; transform: none; }
-.bubble:hover, .bubble:focus-visible { background: var(--fill-2); color: var(--ink); }
-.bubble > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bubble img, .bubble-glyph {
-  width: 44px;
-  height: 44px;
-  padding: 11px;
-  border-radius: 50%;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--hair), 0 6px 14px -8px rgb(20 30 54 / .35);
-}
-.bubble-glyph { display: grid; place-items: center; color: var(--muted); }
-.bubble-glyph.letter { font: 600 17px var(--font-display); color: var(--accent); }
-.bubble[data-more] { color: var(--muted); }
-@media (prefers-reduced-motion: reduce) {
-  .bubbles, .bubble, .group-icon { transition: none; }
-}
+.bubble-glyph { display: grid; place-items: center; border-radius: 50%; background: var(--raised); color: var(--muted); }
 
 .group-dialog .gd-icons { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
 .gd-icons legend { margin-bottom: 6px; padding: 0; font-size: 12px; font-weight: 650; color: var(--ink-2); }
@@ -979,8 +877,8 @@ button.shortcut { border: 0; background: transparent; cursor: pointer; font: inh
 /* The tab names the card showing, so its own title goes, and so does a head left with nothing
    in it. Notes and Headlines lose their heads whole: Headlines shows the topic last picked on
    its card. */
-.flip-deck > .flip-face > .card-head > :is(h2, .card-set) { display: none; }
-.flip-deck > .flip-face > .card-head:not(:has(> :not(h2, .card-set):not(:empty))),
+.flip-deck > .flip-face > .card-head > :is(h2, .card-mark, .card-set) { display: none; }
+.flip-deck > .flip-face > .card-head:not(:has(> :not(h2, .card-mark, .card-set):not(:empty))),
 .flip-deck > #card-notes > .card-head,
 .flip-deck > #card-news > .card-head { display: none; }
 .card-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 10px; min-height: 28px; }
@@ -992,6 +890,20 @@ button.shortcut { border: 0; background: transparent; cursor: pointer; font: inh
   font: 650 17.5px/1.2 var(--font-display);
   letter-spacing: -0.015em;
 }
+/* The card's icon, on a tile of the highlight color. */
+.card-mark {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 9%, transparent));
+  color: var(--accent);
+}
+.card-mark .ui-icon { width: 15px; height: 15px; }
+.card-head:has(> .card-mark) { align-items: center; }
 /* A card's title opens its settings (app.js): on hover it takes the accent color, and a gear
    slides out beside it, which takes no room until then. */
 .card-title { cursor: pointer; transition: color .12s ease; }
@@ -1100,7 +1012,6 @@ a.count-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .notice a { color: var(--accent); font-weight: 600; }
 .notice.warn { background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-line); }
 .notice.setup { background: var(--accent-soft); }
-.notice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .notice details { margin-top: 4px; }
 .notice summary { cursor: pointer; font-weight: 650; color: var(--ink); }
 .notice details p { margin: 8px 0; }
@@ -1262,6 +1173,7 @@ a.chip:hover { background: var(--fill-2); }
 .pill { align-self: center; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; padding: 3px 8px; border-radius: 999px; }
 .now-pill { padding: 0; background: none; color: var(--accent); font-size: 12.5px; text-transform: none; letter-spacing: 0; }
 .ev .join { align-self: center; }
+.ev.past .join { display: none; }
 .ev-list.compact .ev { grid-template-columns: 74px minmax(0, 1fr) auto auto auto; padding: 3px 10px; }
 .ev-list.compact .ev-title { font-weight: 500; font-size: 14px; }
 /* Titles stay short: one line coming up, two today; the whole title shows on hover. */
@@ -1297,6 +1209,9 @@ a.chip:hover { background: var(--fill-2); }
 }
 .notes::placeholder { color: var(--muted); }
 .notes:focus { outline: 2px solid var(--accent); outline-offset: 0; background: var(--control); }
+.notes-tools { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.notes-count { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.notes-tools .linklike { margin-left: auto; font-size: 12.5px; }
 
 /* ---- Month ------------------------------------------------------------------- */
 
@@ -1371,7 +1286,7 @@ a.chip:hover { background: var(--fill-2); }
 }
 .mday:hover { background: var(--fill); }
 .mday:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
-.mday.out { background: transparent; }
+.mday.we:not(.sel, :hover) { background: color-mix(in srgb, var(--fill) 55%, transparent); border-radius: 0; }
 .mday.out .mnum { color: var(--faint); font-weight: 400; }
 .mday.past:not(.today) :is(.mevs, .mmore) { opacity: .55; }
 .mday.sel { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent); }
@@ -1416,18 +1331,17 @@ a.chip:hover { background: var(--fill-2); }
 #card-month:not([data-per-day]) .mmore:not([data-m3]),
 #card-month[data-per-day="2"] :is(.mmore:not([data-m2]), .mev[data-lv="3"]),
 #card-month[data-per-day="1"] .mev:not([data-lv="1"]) { display: none; }
-/* A holiday's day looks like any other, with its emblem in the corner, which wiggles under the
-   pointer and when the day is clicked (month.js). Its name is on the Today card. */
+/* A holiday's day looks like any other, with its emblem beside the number, clear of the events,
+   which wiggles under the pointer and when the day is clicked (month.js). Its name is on the Today card. */
 .mday.hol { position: relative; overflow: hidden; }
 .mday.hol > * { position: relative; z-index: 1; }
 .mday.hol::after {
   content: attr(data-glyph);
   position: absolute;
-  right: -2px;
-  bottom: -4px;
-  font: 30px/1 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
-  opacity: .75;
-  transform: rotate(-12deg);
+  left: 32px;
+  top: 7px;
+  font: 16px/1 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  transform: rotate(-8deg);
   pointer-events: none;
 }
 .mday.hol.out::after { opacity: .4; }
@@ -1446,7 +1360,7 @@ a.chip:hover { background: var(--fill-2); }
   .mev, .mev.all { width: 6px; height: 6px; padding: 0; border-radius: 50%; background: var(--c); font-size: 0; }
   .mev::before { display: none; }
   .mmore { display: none; }
-  .mday.hol::after { right: -3px; bottom: -3px; font-size: 20px; }
+  .mday.hol::after { left: auto; right: 0; top: 0; font-size: 12px; }
   .mwd { font-size: 10.5px; letter-spacing: 0; }
   .mweek { --bar-top: 31px; --bar-step: 6px; }
   .mbar, .mbar.cont-l, .mbar.cont-r { padding: 0; font-size: 0; background: var(--c); }
@@ -1623,7 +1537,7 @@ a.chip:hover { background: var(--fill-2); }
 
 /* ---- YouTube ----------------------------------------------------------------- */
 
-/* Rolodex (js/rolodex.js, also used by Headlines): a stack of cards, the front one in full,
+/* A rolodex (js/youtube.js): a stack of cards, the front one in full,
    the next two peeking out above it. */
 .rolo { outline: none; }
 .rolo:focus-visible .rolo-card[data-pos="0"] { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -2322,6 +2236,35 @@ button.tkr-item, a.tkr-item { cursor: pointer; }
   backdrop-filter: blur(6px) saturate(1.2);
 }
 
+/* ---- The jump box (js/jump.js) ------------------------------------------------- */
+
+.jump {
+  width: min(600px, calc(100vw / var(--zoom) - 32px));
+  margin-top: calc(14vh / var(--zoom));
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--glass-pop);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--shadow-lift);
+  color: var(--ink);
+}
+.jump::backdrop { background: rgb(8 12 20 / .32); }
+.jump-box { display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid var(--hair); color: var(--muted); }
+.jump-box input { flex: 1; min-width: 0; height: 58px; border: 0; outline: 0; background: none; font-size: 17px; color: var(--ink); }
+.jump-box input::placeholder { color: var(--muted); }
+.jump-list { min-height: 60px; max-height: calc(56vh / var(--zoom)); margin: 0; padding: 8px; overflow-y: auto; list-style: none; }
+.jump-row { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 14px; cursor: pointer; }
+.jump-row[aria-selected="true"] { background: var(--accent-soft); }
+.jump-text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+.jump-title { font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jump-note { flex: 0 1 auto; max-width: 50%; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jump-kind { flex: none; font-size: 12px; color: var(--muted); }
+.jump-keys { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 10px 20px; border-top: 1px solid var(--hair); font-size: 12px; color: var(--muted); }
+.jump-keys kbd { min-width: 20px; height: 20px; margin-right: 4px; padding: 0 5px; border-radius: 6px; font-size: 11px; }
+
 /* ---- New event --------------------------------------------------------------- */
 
 /* Today's add button: a + at the end of its heading, showing while the pointer is on the card. */
@@ -2639,9 +2582,7 @@ details.more[open] > summary, .sheet details.more[open] > summary { margin-botto
 .disp-seg { flex-wrap: wrap; width: auto; max-width: 100%; }
 .disp-seg span { padding: 5px 11px; font-size: 12.5px; white-space: nowrap; }
 /* Settings → Ticker: each card's or extra's days and hours, and the extras. */
-.tw-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0; border-top: 1px solid var(--line-2); }
-.sheet .hint + .tw-row { border-top: 0; }
-.tw { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.sheet .hint + .tw { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .tw-days span { padding: 4px 8px; font-size: 12px; }
 .tw .field.inline > span:first-child { font-weight: 500; color: var(--muted); }
 .tw-hours { display: inline-flex; align-items: center; gap: 8px; }
@@ -2726,7 +2667,6 @@ code { font: 400 12px var(--font-mono); }
 .city { text-align: left; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--raised); font-size: 14px; font-weight: 650; cursor: pointer; }
 .city:hover { border-color: var(--accent); }
 .city span { margin-left: 8px; font-weight: 400; font-size: 12.5px; color: var(--muted); }
-.status-line { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
 .steps { margin-top: 6px; font-size: 13.5px; line-height: 1.5; }
 .steps summary { cursor: pointer; font-weight: 650; }
 .steps ol { padding-left: 20px; margin: 10px 0; }
@@ -2747,6 +2687,16 @@ code { font: 400 12px var(--font-mono); }
 .sheet-foot .hint { margin: 0; }
 .sheet-foot .save-error { color: var(--critical); font-weight: 600; }
 .sheet-foot .sheet-version { margin-left: auto; color: var(--faint); }
+
+/* The highlight colors, in Settings → General. */
+.accents { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 0; padding: 0; border: 0; }
+.accents legend { margin-bottom: 8px; padding: 0; font-size: 12px; font-weight: 650; color: var(--ink-2); }
+.accents label { position: relative; cursor: pointer; }
+.accents input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.accents span { display: block; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 0 0 1px var(--hair); transition: transform .15s ease; }
+.accents span:hover { transform: scale(1.08); }
+.accents input:checked + span { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent); }
+.accents input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 6px; }
 
 /* ---- Sign-in controls (setup screen and Settings) ----------------------------- */
 
@@ -3122,7 +3072,6 @@ dialog[open]::backdrop { opacity: 1; }
 @media (max-width: 1296px) {
   .nw-hours { display: none; }
   .sky-inner { column-gap: 28px; }
-  .engine { padding-inline: 7px; }
 }
 @media (max-width: 1134px) {
   .board, .board[data-cols="4"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -3135,6 +3084,8 @@ dialog[open]::backdrop { opacity: 1; }
     grid-template-areas: "when end" "finder finder";
   }
   .finder { max-width: 760px; width: 100%; justify-self: center; }
+  /* The search box is the band's last row here, so the ticker needs room of its own. */
+  .ticker:not([hidden]) + .board { padding-top: 44px; }
 }
 @media (max-width: 702px) {
   :root { --gutter: max(16px, env(safe-area-inset-left, 0px)); --gutter-end: max(16px, env(safe-area-inset-right, 0px)); }
@@ -3170,6 +3121,13 @@ dialog[open]::backdrop { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (prefers-contrast: more) {
+  :root:root:root {
+    --muted: var(--ink-2); --sky-muted: var(--ink); --faint: var(--muted);
+    --hair: color-mix(in srgb, var(--ink) 40%, transparent); --line: var(--ink-2); --line-2: var(--hair);
+    --glass: var(--surface); --glass-strong: var(--raised); --glass-pop: var(--surface); --glass-edge: var(--hair);
+  }
 }
 @media (prefers-reduced-transparency: reduce) {
   :root { --glass: color-mix(in srgb, var(--surface) 96%, transparent); --glass-strong: var(--raised); --glass-pop: var(--surface); }

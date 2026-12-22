@@ -13,7 +13,7 @@ import { icon } from './icons.js';
 import { setTicker } from './ticker.js';
 
 const SITE = 'https://statejobs.ny.gov/public/';
-export const LIST = `${SITE}vacancyTable.cfm`;
+const LIST = `${SITE}vacancyTable.cfm`;
 const KEEP = 14; // days of postings kept; Settings offers up to this many
 const SHOWN = 8;
 
@@ -30,7 +30,7 @@ export const JOB_DAYS = [
 ];
 
 // The first and last day (YYYY-MM-DD) postings are shown from.
-export function windowOf(J) {
+function windowOf(J) {
   const day = (n) => isoDay(addDays(Date.now(), n));
   if (J.days === 0) return [J.from || day(-KEEP), J.to || day(0)];
   if (J.days === -1) return [day(-1), day(-1)];
@@ -44,7 +44,7 @@ export function whenText(J) {
 }
 
 // What a rule can ask of a field. Several values separated by commas match any of them.
-export const RULE_OPS = {
+const RULE_OPS = {
   has: 'contains',
   lacks: 'doesn’t contain',
   is: 'is',
@@ -101,7 +101,7 @@ function dayOf(cell) {
 
 // { columns: [{ label, role }], jobs: [{ id, title, grade, posted, due, agency, county, cells }] }.
 // `cells` has every column's text by its heading; `role` says which known field a column is.
-export function parseVacancies(html) {
+function parseVacancies(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const isLink = 'a[href*="vacancyDetails" i]';
   const jobs = new Map();
@@ -173,7 +173,7 @@ const KNOWN = [
 // The label and value pairs on a posting's page: two-cell rows, term lists, elements holding
 // just a short label and its value, "Label:" in bold before its value, and as a last resort
 // the site's own labels found in the page's text.
-export function parseDetails(html) {
+function parseDetails(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   for (const el of doc.querySelectorAll('script, style, noscript, nav, header, footer, form')) el.remove();
   for (const br of doc.querySelectorAll('br')) br.replaceWith(' ');
@@ -267,7 +267,7 @@ export function onDetails(fn) {
   });
 }
 
-export function salaryLabel(info) {
+function salaryLabel(info) {
   const labels = Object.keys(info || {});
   return labels.find((l) => /salary range/i.test(l)) || labels.find((l) => /salary/i.test(l) && !/grade/i.test(l));
 }
@@ -330,14 +330,14 @@ const unreadText = ({ waiting, failed, absent }) =>
 // Settings → NYS jobs has every option of StateJobsNY's own search (public/search.cfm), applied
 // here to the postings Daybook has read, along with any rules of your own.
 
-export const CATEGORIES = [
+const CATEGORIES = [
   'Clerical, Secretarial, Office Aide', 'Financial, Accounting, Auditing', 'Education, Teaching', 'Skilled Craft, Apprenticeship, Maintenance',
   'Health Care, Human/Social Services', 'I.T. Engineering, Sciences', 'Administrative or General Management', 'Enforcement or Protective Services',
   'Legal', 'Other Professional Careers',
 ];
 
 // The site's regions and their counties, from its region map (assets/help/regionMapText.cfm).
-export const REGIONS = {
+const REGIONS = {
   'Capital/Saratoga': ['Albany', 'Columbia', 'Fulton', 'Greene', 'Montgomery', 'Rensselaer', 'Saratoga', 'Schenectady', 'Schoharie', 'Warren', 'Washington'],
   'Eastern Adirondacks': ['Clinton', 'Essex', 'Franklin', 'Hamilton'],
   'Western Adirondacks': ['Herkimer', 'Jefferson', 'Lewis', 'Oneida', 'Oswego', 'St. Lawrence'],
@@ -355,7 +355,7 @@ const BOROUGHS = { manhattan: 'new york', brooklyn: 'kings', 'staten island': 'r
 const REGION_OF = new Map(Object.entries(REGIONS).flatMap(([r, counties]) => counties.map((c) => [c.toLowerCase(), r])));
 
 // The regions a posting's county (or counties) are in.
-export function regionsOf(county) {
+function regionsOf(county) {
   const parts = String(county || '')
     .split(/[,;/]|\band\b/)
     .map((c) => norm(c))
@@ -364,12 +364,12 @@ export function regionsOf(county) {
   return [...new Set(parts.map((c) => REGION_OF.get(BOROUGHS[c] || c) || (/outside|out of state/.test(c) ? 'Outside NY' : 'Region Not Provided')))];
 }
 
-export const FLEX = { flextime: 'Flextime Allowed', compressed: 'Compressed Workweek Allowed', telecommuting: 'Telecommuting Allowed' };
-export const YES_NO = { helps: 'NY HELPS', b55: '55-b/c Eligible', internship: 'Internship' };
-export const GRADE_OPS = { gt: 'Greater Than', lt: 'Less Than', eq: 'Equal To' };
+const FLEX = { flextime: 'Flextime Allowed', compressed: 'Compressed Workweek Allowed', telecommuting: 'Telecommuting Allowed' };
+const YES_NO = { helps: 'NY HELPS', b55: '55-b/c Eligible', internship: 'Internship' };
+const GRADE_OPS = { gt: 'Greater Than', lt: 'Less Than', eq: 'Equal To' };
 // Values the site's lists start with; the postings' own are added as their pages are read.
-export const CLASSES = ['Competitive Class', 'Non-competitive Class', 'Exempt Class', 'Labor Class'];
-export const EMPLOYMENT = ['Full-Time', 'Part-Time'];
+const CLASSES = ['Competitive Class', 'Non-competitive Class', 'Exempt Class', 'Labor Class'];
+const EMPLOYMENT = ['Full-Time', 'Part-Time'];
 
 const same = (a, b) => norm(a).replace(/[^a-z0-9]/g, '') === norm(b).replace(/[^a-z0-9]/g, '');
 
@@ -383,7 +383,7 @@ function yes(job, key) {
 }
 
 // Each option that's set, as a test of a posting; `needs` names a field from the posting's page.
-export function searchTests(s = {}) {
+function searchTests(s = {}) {
   const tests = [];
   const words = norm(s.keyword).split(' ').filter(Boolean);
   if (words.length) {
@@ -421,7 +421,7 @@ export function searchTests(s = {}) {
 
 const norm = (s) => clean(s).toLowerCase().replace(/\s+county$/, '');
 const valuesOf = (s) => String(s || '').split(',').map(norm).filter(Boolean);
-export const activeRules = (J) => (J.rules || []).filter((r) => valuesOf(r.value).length);
+const activeRules = (J) => (J.rules || []).filter((r) => valuesOf(r.value).length);
 
 // A field's text: a column of the list or a detail from the posting's page, empty when the
 // posting has no such field (or its page hasn't been read yet).
@@ -472,7 +472,7 @@ export function closing(jobs, J, days, opts) {
     .sort((a, b) => a.due.localeCompare(b.due) || b.posted.localeCompare(a.posted));
 }
 // How long until a deadline, in words: "closes today", "closes tomorrow", "5 days left".
-export function dueText(iso) {
+function dueText(iso) {
   const days = Math.round((dateOf(iso) - startOfDay()) / 86400e3);
   return days <= 0 ? 'closes today' : days === 1 ? 'closes tomorrow' : `${days} days left`;
 }
@@ -480,7 +480,7 @@ export function dueText(iso) {
 // The fields rules can use: the list's columns except the dates (Posted has its own setting),
 // or the usual ones before the list has loaded; then, A to Z, the details on the postings'
 // pages that at least a fifth of them have.
-export function ruleFields(data, details = {}) {
+function ruleFields(data, details = {}) {
   const columns = data?.columns?.length ? data.columns : [];
   const fields = columns.length ? columns.filter((c) => c.role !== 'posted' && c.role !== 'due').map((c) => c.label) : ['Title', 'Grade', 'Agency', 'County'];
   const taken = new Set([...fields, ...columns.map((c) => c.label)].map((l) => l.toLowerCase()));

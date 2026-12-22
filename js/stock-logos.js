@@ -26,7 +26,7 @@ const logoIn = (r) => [r?.logoUrl, r?.companyLogoUrl].find((u) => /^https:\/\/s\
 
 // The logo in a quote page's header, or else in the answers the page was built from, each kept
 // as JSON in a script of its own.
-export function logoOnPage(html, symbol) {
+function logoOnPage(html, symbol) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   // The header's picture is the company's, wherever Yahoo serves it from.
   const pic = doc.querySelector('[data-testid="quote-hdr"] picture');

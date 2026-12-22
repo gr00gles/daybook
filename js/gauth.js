@@ -11,7 +11,7 @@ const YOUTUBE_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
 // Asked the first time someone adds an event to a Google calendar.
 const EVENTS_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 
-export class NeedsGoogle extends Error {
+class NeedsGoogle extends Error {
   constructor(message = 'Google is not connected') {
     super(message);
     this.code = 'needs-google';

@@ -174,7 +174,7 @@ const scoresAge = (games, now = Date.now()) =>
   (games || []).some((g) => g.state === 'in' || (g.state === 'pre' && Math.abs(g.start - now) < 30 * 60e3)) ? 1 : 15;
 
 // A league's standings, as groups (a division, a conference or the league) of teams in order.
-export function parseStandings(data) {
+function parseStandings(data) {
   const groups = [];
   const walk = (node) => {
     if (node?.standings?.entries?.length) groups.push({ name: node.abbreviation || node.shortName || node.name || '', entries: node.standings.entries });

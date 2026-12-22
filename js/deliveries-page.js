@@ -1,13 +1,14 @@
 // The Deliveries page: every package the Deliveries card has, on their way first, then the ones
 // delivered, each with everything in the box. The card keeps its list in chrome.storage.local
 // (SHOWN) whenever it draws, so this page shows what a new tab last found and follows it.
-import { $, local, updatedText } from './util.js';
-import { loadSettings } from './settings.js';
+import { $, local, updatedText, hideBrokenImages } from './util.js';
+import { applyLook, loadSettings } from './settings.js';
 import { icon } from './icons.js';
 import { deliveryTiles, SHOWN } from './packages.js';
 
 const S = await loadSettings();
-if (S.theme !== 'system') document.documentElement.dataset.theme = S.theme;
+applyLook(S);
+hideBrokenImages();
 $('#dp-back').insertAdjacentHTML('afterbegin', icon('chevron-left'));
 
 function paint(saved) {

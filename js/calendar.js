@@ -100,7 +100,7 @@ export async function listGoogleCalendars(force = false) {
   return data;
 }
 
-export const shownGoogleCalendars = (S, list) =>
+const shownGoogleCalendars = (S, list) =>
   list.filter((c) => (Array.isArray(S.google.calendars) ? S.google.calendars.includes(c.id) : c.selected));
 
 async function fetchGoogleEvents(cal, from, to) {
@@ -182,7 +182,7 @@ export async function listOutlookCalendars(clientId, force = false) {
 }
 
 // The Outlook calendars ticked in Settings; just the main one until any are.
-export const shownOutlookCalendars = (S, list) =>
+const shownOutlookCalendars = (S, list) =>
   list
     .filter((c) => (Array.isArray(S.outlook.calendars) ? S.outlook.calendars.includes(c.id) : c.primary))
     .map((c) => ({ ...c, name: c.primary ? 'Outlook' : c.name, color: c.primary || !c.color ? S.outlook.color : c.color }));
@@ -497,7 +497,6 @@ const dayUrl = (t) => {
   return `https://calendar.google.com/calendar/r/day/${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
 };
 export const eventHref = (e) => safeUrl(e.link || dayUrl(e.start));
-export { colorVar };
 
 // Events on screen by a key in their markup, so a click can open the one it was on.
 const onScreen = new Map();
@@ -576,7 +575,7 @@ const CANCELLED = /^\s*cancell?ed(?: event)?\s*:\s*/i;
 
 // One event: its time, title (cut to a line or two, whole on hover) and place, the forecast
 // to its right and when to leave under it.
-export function timedRow(e, now, h24, { compact = false } = {}) {
+function timedRow(e, now, h24, { compact = false } = {}) {
   const state = e.end <= now ? 'past' : e.start <= now ? 'current' : '';
   const cancelled = CANCELLED.test(e.title);
   const title = cancelled ? e.title.replace(CANCELLED, '') : e.title;
@@ -594,7 +593,7 @@ export function timedRow(e, now, h24, { compact = false } = {}) {
   </li>`;
 }
 
-export function allDayChips(list) {
+function allDayChips(list) {
   if (!list.length) return '';
   return `<div class="allday">${list
     .map((e) => `<button class="chip" type="button" data-event="${eventKey(e)}" aria-haspopup="dialog" title="${esc(e.calName)}">${dot(e.color, e.logo)}${esc(e.title)}</button>`)

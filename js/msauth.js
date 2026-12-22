@@ -20,7 +20,7 @@ function withScope(scope, need) {
 const KEY = 'ms:auth';
 const CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
 
-export class NeedsConnect extends Error {
+class NeedsConnect extends Error {
   constructor(message = 'Outlook is not connected') {
     super(message);
     this.code = 'needs-connect';
@@ -35,7 +35,7 @@ export const adminConsentUrl = (clientId) =>
     redirect_uri: chrome.identity.getRedirectURL(),
   })}`;
 
-export class NeedsAdmin extends Error {
+class NeedsAdmin extends Error {
   constructor(clientId) {
     super('Your organization needs to approve Daybook before you can connect this account.');
     this.code = 'needs-admin';

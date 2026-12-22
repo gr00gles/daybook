@@ -1,6 +1,6 @@
 // Severe weather alerts from the US National Weather Service (api.weather.gov, no key).
 // Outside the US the API has no data for the location, and nothing is shown.
-import { $, esc, local, cached, hash, fmtTime } from './util.js';
+import { $, esc, local, cached, hash } from './util.js';
 import { icon } from './icons.js';
 import { openWeekWeather } from './weather.js';
 import { setTicker, offBoard } from './ticker.js';

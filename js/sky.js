@@ -57,7 +57,7 @@ function phasesAround(t) {
   return list.sort((a, b) => a.at - b.at);
 }
 
-export function moonNow(t = Date.now()) {
+function moonNow(t = Date.now()) {
   const list = phasesAround(t);
   // Position in the cycle (0 new … 0.5 full … 1 new), exact at each principal phase.
   const prev = list.filter((p) => p.at <= t).pop();
@@ -79,7 +79,7 @@ export function moonNow(t = Date.now()) {
 }
 
 // The lit part of the disc: the bright limb plus the terminator, a half-ellipse.
-export function moonSvg(f, size = 30, south = false) {
+function moonSvg(f, size = 30, south = false) {
   const r = size / 2 - 1;
   const c = size / 2;
   const waxing = f < 0.5;
@@ -275,7 +275,7 @@ export function holidaysOn(t) {
 }
 
 // The next holiday within a month, for the line under the date.
-export function nextHoliday(t = Date.now()) {
+function nextHoliday(t = Date.now()) {
   const d0 = startOfDay(t);
   const y = new Date(d0).getFullYear();
   const all = [...(years.get(y) || []), ...(years.get(y + 1) || [])];

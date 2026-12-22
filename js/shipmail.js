@@ -29,7 +29,7 @@ const labelNames = (labels) => String(labels || '').split(',').map((l) => l.trim
 // What an account's search looks in ({ folders, labels }; see shippingFolders), as Gmail search
 // words: All mail (everything but Spam and Trash) leaves out Promotions and Social unless they're
 // ticked too; otherwise any of the folders and labels ticked. Null with nothing ticked.
-export function gmailWhere({ folders = [], labels = '' }) {
+function gmailWhere({ folders = [], labels = '' }) {
   if (folders.includes('all')) return ['promotions', 'social'].filter((k) => !folders.includes(k)).map((k) => `-category:${k}`).join(' ');
   // Gmail's search spells a label in lower case, with dashes for spaces and slashes.
   const terms = [
@@ -44,7 +44,7 @@ const OUTLOOK_SEARCH = 'shipped OR shipping OR delivered OR delivery OR arriving
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // An email's HTML as lines of text (one per paragraph, cell or line break), and its links.
-export function htmlText(html) {
+function htmlText(html) {
   const doc = new DOMParser().parseFromString(html || '', 'text/html'); // parsing loads nothing
   for (const el of doc.querySelectorAll('style, script, head, title, noscript')) el.remove();
   const BLOCK = /^(?:address|article|aside|blockquote|br|center|dd|div|dl|dt|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)$/i;
@@ -155,7 +155,7 @@ export function itemsIn(doc) {
 
 // One email with its HTML, as packages.js reads it. Its product pictures in order (pictures) let
 // packages.js tell whose picture is whose when only some of the items are shipped.
-export function fromHtml(m, html) {
+function fromHtml(m, html) {
   const { text, doc } = htmlText(html);
   const pics = productPictures(doc, m.subject);
   return {

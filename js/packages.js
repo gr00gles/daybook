@@ -757,7 +757,7 @@ export const deliveryTag = (d) => (d ? `<span class="pkg-tag s-${d.state}">${ico
 
 // What the newest shipping email about a tracking number says, as a package status, for a
 // package whose carrier page couldn't be read. It looks only at the emails already read.
-export async function mailStatusFor(number) {
+async function mailStatusFor(number) {
   const news = deliveriesFrom(await lastShippingMail()).find((d) => d.number === number);
   if (!news) return null;
   const status = { out: 'OutForDelivery', problem: 'Exception', delivered: 'Delivered' }[news.state] || 'InTransit';

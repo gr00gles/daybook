@@ -211,7 +211,7 @@ function open() {
   drawMap({ now: true });
 }
 
-export function closePlaces() {
+function closePlaces() {
   if (!panel || panel.hidden) return;
   panel.hidden = true;
   input.setAttribute('aria-expanded', 'false');

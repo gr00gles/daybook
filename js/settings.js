@@ -62,14 +62,29 @@ export const BUILT_IN_HOSTS = [
   'news.google.com',
 ];
 
+// The page's highlight color and how big it's drawn; styles.css has what each one means
+// (data-accent and data-size on <html>).
+export const ACCENTS = { blue: 'Blue', violet: 'Violet', teal: 'Teal', green: 'Green', amber: 'Amber', rose: 'Rose', slate: 'Slate' };
+export const SIZES = { compact: 'Compact', standard: 'Standard', large: 'Large', larger: 'Extra large' };
+
+// Theme, highlight color and size, for every page of Daybook.
+export function applyLook(S) {
+  const { dataset } = document.documentElement;
+  const set = (key, value, usual) => (value && value !== usual ? (dataset[key] = value) : delete dataset[key]);
+  set('theme', S.theme, 'system');
+  set('accent', S.accent, 'blue');
+  set('size', S.size, 'standard');
+}
+
 // Countries that use Fahrenheit.
 const usesF = /-(US|LR|MM|BS|BZ|KY|PW|FM|MH)$/i.test(navigator.language || 'en-US');
 
-export const DEFAULTS = {
+const DEFAULTS = {
   version: 2,
   onboarded: false,
-  name: '',
   theme: 'system',
+  accent: 'blue', // one of ACCENTS
+  size: 'standard', // one of SIZES: how big the page is drawn
   clock24: false,
   units: usesF ? 'F' : 'C',
   searchEngine: 'google',
@@ -125,7 +140,7 @@ export const DEFAULTS = {
   },
   show: {
     weather: true, mail: true, calendar: true, news: true, notes: true, shortcuts: true, youtube: true,
-    alerts: true, sky: true, travel: true, packages: true, stocks: true, companies: true, teams: true, area: true, jobs: true,
+    alerts: true, sky: true, travel: true, packages: true, stocks: true, teams: true, area: true, jobs: true,
   },
 };
 
