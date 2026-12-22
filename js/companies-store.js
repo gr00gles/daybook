@@ -40,7 +40,7 @@ export function newCompany(name = '', website = '') {
 }
 
 // "mail.shipment.amazon.com" → "amazon.com", "news.bbc.co.uk" → "bbc.co.uk".
-export function baseDomain(host) {
+function baseDomain(host) {
   const parts = String(host || '').toLowerCase().replace(/^www\./, '').split('.').filter(Boolean);
   if (parts.length <= 2) return parts.join('.');
   const n = parts.at(-1).length === 2 && /^(?:co|com|net|org|gov|edu|ac|ne|or)$/.test(parts.at(-2)) ? 3 : 2;

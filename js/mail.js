@@ -62,7 +62,7 @@ async function fetchGmail(index, path = '') {
 
 // The feeds for one account's folders picked in Settings ({ folders, labels }; see
 // unreadFolders), and labels of your own by name.
-export function gmailPaths(G) {
+function gmailPaths(G) {
   const paths = (G.folders || []).filter((k) => GMAIL_FOLDERS[k]).map((k) => GMAIL_FOLDERS[k].path);
   const labels = String(G.labels || '').split(',').map((l) => l.trim()).filter(Boolean).map(encodeURIComponent);
   const all = [...new Set([...paths, ...labels])].slice(0, 8);
@@ -133,7 +133,7 @@ export async function discoverGmailAccounts(force = false) {
 export const gmailAllowed = () =>
   chrome.permissions?.contains ? chrome.permissions.contains({ origins: ['https://mail.google.com/*'] }).catch(() => true) : Promise.resolve(true);
 
-export const gmailInboxUrl = (email) => `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(email)}`;
+const gmailInboxUrl = (email) => `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(email)}`;
 export const GMAIL_SIGN_IN = 'https://accounts.google.com/AddSession?continue=https%3A%2F%2Fmail.google.com%2Fmail%2F';
 
 // Unread mail from each folder picked in Settings (the inbox unless changed), newest first.
@@ -473,7 +473,7 @@ async function change(action, key, id, { toast = true, item: known = null } = {}
 
 // Clicking a message opens it here. Ctrl/⌘-click or the middle button still opens it in
 // Gmail or Outlook, as does the button in the reader.
-async function openMessage(key, id) {
+export async function openMessage(key, id) {
   const src = sources.get(key);
   const item = src?.data?.items.find((m) => m.id === id);
   if (!item) return;
@@ -493,6 +493,10 @@ async function openMessage(key, id) {
     autoRead: outlook ? await msHas('Mail.ReadWrite') : true,
   });
 }
+
+// Every unread message the card has, newest first, for the jump box.
+export const unreadMail = () =>
+  [...sources].flatMap(([key, s]) => (s.data?.items || []).map((m) => ({ ...m, key }))).sort((a, b) => b.at - a.at);
 
 export function initMail() {
   initReader();

@@ -1,5 +1,5 @@
-import { loadSettings, saveSettings, ENGINES, outlookWebUrl, msClientId } from './settings.js';
-import { $, $$, esc, colorVar, safeUrl, fmtTime, local, showPop } from './util.js';
+import { applyLook, loadSettings, saveSettings, ENGINES, msClientId } from './settings.js';
+import { $, $$, esc, colorVar, safeUrl, fmtTime, local, showPop, hideBrokenImages } from './util.js';
 import { refreshWeather, renderSun, lastWeather, todayIndex, initWeather } from './weather.js';
 import { refreshMail, initMail, renderMail } from './mail.js';
 import { refreshCalendars, renderAgenda, nextUp, allEvents, setGames } from './calendar.js';
@@ -20,25 +20,26 @@ import { initTicker, setTicker, onTicker, offBoard, TICKER_CARDS } from './ticke
 import { refreshExtras } from './ticker-extras.js';
 import { openSettings } from './sheet.js';
 import { openWelcome } from './onboarding.js';
-import { msAccount, reconnect as msReconnect } from './msauth.js';
+import { reconnect as msReconnect } from './msauth.js';
 import { icon, aiMark } from './icons.js';
-import { groupTiles } from './sites.js';
 import { initDeliveries } from './packages.js';
 import { initAsk, ask, askOnSite, hasKey } from './ask.js';
 import { applyLayout, initLayout, startArranging } from './layout.js';
 import { setCredit } from './credits.js';
 import { initFlipCard } from './flipcard.js';
+import { initJump, openJump } from './jump.js';
+import { initNotes } from './notes.js';
 
 const S = await loadSettings();
 await applyLayout();
 
-if (S.theme !== 'system') document.documentElement.dataset.theme = S.theme;
+applyLook(S);
 for (const [section, on] of Object.entries(S.show)) {
   for (const el of $$(`[data-section="${section}"]`)) el.toggleAttribute('hidden', !on);
 }
 // Any card or part of the top bar can be in the ticker under the top band as well, or instead:
 // those set to the ticker only are off the page, though they still load what they show there.
-for (const [key, c] of Object.entries(TICKER_CARDS)) if (offBoard(S, key)) $(`#${c.card}`).hidden = true;
+for (const [key, c] of Object.entries(TICKER_CARDS)) if (c.card && offBoard(S, key)) $(`#${c.card}`).hidden = true;
 linkTitles();
 // Cards set to the flip card move into it and take turns there.
 initFlipCard(S);
@@ -57,11 +58,15 @@ $('#menu-btn').innerHTML = icon('gear');
 $('#refresh-btn').innerHTML = `${icon('refresh')}Refresh everything`;
 $('#settings-btn').innerHTML = `${icon('gear')}Settings<kbd>,</kbd>`;
 $('#settings-btn').setAttribute('aria-keyshortcuts', ',');
+const mac = /mac/i.test(navigator.platform);
+$('#jump-btn').innerHTML = `${icon('search')}Jump to…<kbd>${mac ? '⌘K' : 'Ctrl K'}</kbd>`;
+$('#jump-btn').setAttribute('aria-keyshortcuts', mac ? 'Meta+K' : 'Control+K');
 
 // ---- Card titles ---------------------------------------------------------
 // A card's title opens its own part of Settings, with a gear beside it while the pointer is on it
-// (the flip card has a gear of its own for the card showing; flipcard.js). The gear sits after
-// the title rather than in it, since Today's and the month's titles rewrite their text.
+// (the flip card has a gear of its own for the card showing; flipcard.js), and its icon sits in
+// front. Both are beside the title rather than in it, since Today's and the month's titles
+// rewrite their text.
 
 function linkTitles() {
   for (const c of Object.values(TICKER_CARDS)) {
@@ -71,6 +76,7 @@ function linkTitles() {
     h2.classList.add('card-title');
     h2.dataset.openSettings = c.settings;
     h2.title = name;
+    h2.insertAdjacentHTML('beforebegin', `<span class="card-mark" aria-hidden="true">${icon(c.icon)}</span>`);
     h2.insertAdjacentHTML('afterend', `<button class="card-set" type="button" data-open-settings="${esc(c.settings)}" title="${esc(name)}" aria-label="${esc(name)}">${icon('gear')}</button>`);
   }
 }
@@ -212,7 +218,6 @@ function initSearch() {
   // The search engine the circle comes back around to.
   let base = ENGINES[engine].ask ? 'google' : engine;
   const input = $('#search-input');
-  const chips = $('#engines');
   const pick = $('#ai-pick');
   const nextOf = (k) => {
     const turn = [...AIS, base];
@@ -225,12 +230,6 @@ function initSearch() {
     pick.dataset.engine = engine;
     pick.title = `${what(engine)}. Click to switch to ${ENGINES[nextOf(engine)].label}.`;
     pick.setAttribute('aria-label', pick.title);
-    chips.innerHTML = Object.entries(ENGINES)
-      .map(
-        ([k, e]) =>
-          `<button type="button" role="radio" aria-checked="${k === engine}" class="engine${k === engine ? ' on' : ''}" data-engine="${k}" title="Type !${e.bang} before your search to use ${e.label}">${e.label}</button>`,
-      )
-      .join('');
   };
   paint();
   const use = (k) => {
@@ -240,10 +239,6 @@ function initSearch() {
     input.focus();
     updatePlaces();
   };
-  chips.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-engine]');
-    if (b) use(b.dataset.engine);
-  });
   pick.addEventListener('click', () => {
     use(nextOf(engine));
     S.searchEngine = engine;
@@ -300,9 +295,8 @@ function initSearch() {
   });
 }
 
-// ---- Shortcuts ---------------------------------------------------------------------
-
-const favicon = (url) => `/_favicon/?${new URLSearchParams({ pageUrl: url, size: '32' })}`;
+// ---- Most visited sites ------------------------------------------------------------
+// Only in the ticker, when Settings puts them there.
 
 function siteName(title, host) {
   const t = (title || '').split(/\s*[-–—|·:]\s/)[0].trim();
@@ -311,64 +305,18 @@ function siteName(title, host) {
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
-async function initShortcuts() {
-  if (!S.show.shortcuts) return;
-  const pinned = [
-    { title: 'Gmail', url: 'https://mail.google.com/mail/u/0/' },
-    { title: 'Calendar', url: 'https://calendar.google.com/' },
-    { title: 'Outlook', url: outlookWebUrl(await msAccount()) },
-  ];
+async function tickTopSites() {
+  if (!onTicker(S, 'shortcuts')) return;
   let top = [];
   try {
     top = await chrome.topSites.get();
   } catch {}
-  const seen = new Set();
-  const list = [];
-  for (const s of [...pinned, ...top]) {
-    let host;
-    try {
-      host = new URL(s.url).hostname.replace(/^www\./, '');
-    } catch {
-      continue;
-    }
-    if (seen.has(host)) continue;
-    seen.add(host);
-    list.push({ title: siteName(s.title, host), url: s.url });
-    if (list.length >= 10) break;
+  const byHost = new Map();
+  for (const s of top) {
+    const host = URL.parse(s.url)?.hostname.replace(/^www\./, '');
+    if (host && !byHost.has(host)) byHost.set(host, { title: siteName(s.title, host), href: s.url });
   }
-  setTicker('shortcuts', list.map((s) => ({ title: s.title, href: s.url })));
-  const sites = list
-    .map((s) => `<a class="shortcut" href="${esc(s.url)}" title="${esc(s.url)}"><img src="${favicon(s.url)}" alt="" width="20" height="20"><span>${esc(s.title)}</span></a>`)
-    .join('');
-  // Groups of saved sites come first, so they never fall off the end of the row.
-  const paint = async () => ($('#shortcuts').innerHTML = (await groupTiles({ companies: S.show.companies, changed: paint })) + sites);
-  await paint();
-}
-
-// ---- Notes -------------------------------------------------------------------------
-
-async function initNotes() {
-  if (!S.show.notes) return;
-  const ta = $('#notes');
-  const { notes = '' } = await chrome.storage.sync.get('notes');
-  ta.value = notes;
-  const lines = () => ta.value.split('\n').map((l) => l.trim()).filter(Boolean).map((title) => ({ tag: 'Note', title: title.slice(0, 160) }));
-  setTicker('notes', lines());
-  let timer;
-  ta.addEventListener('input', () => {
-    clearTimeout(timer);
-    $('#notes-state').textContent = '';
-    timer = setTimeout(async () => {
-      await chrome.storage.sync.set({ notes: ta.value });
-      $('#notes-state').textContent = 'saved';
-      setTicker('notes', lines());
-    }, 500);
-  });
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'sync' || !changes.notes || document.activeElement === ta) return;
-    ta.value = changes.notes.newValue || '';
-    setTicker('notes', lines());
-  });
+  setTicker('shortcuts', [...byHost.values()].slice(0, 10));
 }
 
 // ---- Updates -----------------------------------------------------------------------
@@ -457,6 +405,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 $('#settings-btn').addEventListener('click', () => openSettings(S));
+$('#jump-btn').addEventListener('click', openJump);
 $('#refresh-btn').addEventListener('click', () => {
   const btn = $('#menu-btn');
   btn.classList.add('spin');
@@ -538,8 +487,10 @@ initTicker(S);
 if (S.show.area) initArea();
 tick(true);
 setInterval(tick, 1000);
-initShortcuts();
-initNotes();
+tickTopSites();
+if (S.show.notes) initNotes();
+initJump(S, { refresh: () => $('#refresh-btn').click() });
+hideBrokenImages();
 refreshAll();
 // Other pages link to a part of Settings as newtab.html#settings-<section>; Settings reloads the
 // page as #arrange when it closes to arrange the cards with changes to pick up.

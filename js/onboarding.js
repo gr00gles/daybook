@@ -1,6 +1,6 @@
 // First-run setup: connect Google, connect Outlook, sign in to the AIs, then a few personal touches.
 // Shown on the first new tab after installing, and again from Settings → Run setup again.
-import { $, esc } from './util.js';
+import { $ } from './util.js';
 import { saveSettings, NEWS_TOPICS } from './settings.js';
 import { googleConfigured } from './gauth.js';
 import { mountGoogle, mountGmail, mountOutlook, mountLocation } from './setup-ui.js';

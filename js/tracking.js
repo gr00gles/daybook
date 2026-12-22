@@ -47,7 +47,7 @@ const PHRASES = [
 ];
 const NOT_DELIVERED = /not (?:yet )?delivered|be delivered|(?:estimated|expected|scheduled|anticipated) delivery/i;
 
-export function statusIn(text) {
+function statusIn(text) {
   for (const [status, re] of PHRASES) {
     if (!re.test(text)) continue;
     if (status === 'Delivered' && NOT_DELIVERED.test(text) && !/\bdelivered[,:]? /i.test(text.replace(NOT_DELIVERED, ''))) continue;
@@ -84,7 +84,7 @@ export function dateIn(line, now = Date.now()) {
 // What a carrier's page showed (from track-page.js), as a package's status.
 // Only the page's headlines count: the whole page also has menus ("Out for delivery alerts")
 // and footers that would read as a status.
-export function readPage(msg, carrier) {
+function readPage(msg, carrier) {
   const heads = (msg.found || []).map((c) => c.text);
   const head = heads.find((h) => statusIn(h)) || '';
   const status = statusIn(head);
@@ -190,7 +190,7 @@ export function carrierOf(number, name = '') {
   return '';
 }
 
-export const cleanNumber = (s) => String(s || '').replace(/[\s-]+/g, '').toUpperCase();
+const cleanNumber = (s) => String(s || '').replace(/[\s-]+/g, '').toUpperCase();
 
 // The Package tracking part of Settings: the packages you've added, with what was last seen
 // about each, and a form to add one.

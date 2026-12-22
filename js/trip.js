@@ -27,7 +27,7 @@ const NOT_A_PLACE = /^(n\/a|none|home|my place|my house|office|work)$/i;
 const ROOM = /^(room|rm\.?|conf(erence)? room|meeting room|board ?room|suite|ste\.?|floor|fl\.?|desk|building|bldg\.?)\b/i;
 
 // The drivable part of a location: "Conference Room B, 100 Main St" → "100 Main St".
-export function placeOf(location) {
+function placeOf(location) {
   for (const part of String(location || '').split(/;|\n/)) {
     const p = part.trim();
     if (!p || VIRTUAL.test(p) || CALL.test(p) || NOT_A_PLACE.test(p)) continue;

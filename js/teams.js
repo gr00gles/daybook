@@ -26,7 +26,7 @@ export const LEAGUES = {
   ucl: { label: 'Champions League', path: 'soccer/uefa.champions', hours: 2 },
 };
 
-export const MAX_TEAMS = 8;
+const MAX_TEAMS = 8;
 
 const logoOf = (t) => t?.logos?.[0]?.href || t?.logo || '';
 // ESPN's own logo files, for a team listed without one: by abbreviation in the pro leagues, by

@@ -15,7 +15,7 @@ const FINNHUB = 'https://finnhub.io/api/v1';
 
 // The tabs on the card: how far back the charts and changes go, how fine the chart is, and how
 // often (minutes) the longer ones refresh.
-export const RANGES = {
+const RANGES = {
   '1d': { label: '1D', name: 'today', interval: '5m' },
   '5d': { label: '5D', name: 'over 5 days', interval: '30m', every: 30 },
   '1mo': { label: '1M', name: 'over a month', interval: '1d', every: 120 },
@@ -221,7 +221,7 @@ async function fetchMarkets(key, symbols, indexes, range) {
 // ---- Before and after the bell ---------------------------------------------------------
 
 // The latest trade outside regular hours, if there's been one since the last regular trade.
-export function parseExtended(r) {
+function parseExtended(r) {
   const m = r.meta || {};
   const closes = r.indicators?.quote?.[0]?.close || [];
   const times = r.timestamp || [];
@@ -406,7 +406,7 @@ export const MAX_SYMBOLS = 8;
 
 export const stockSymbols = (S) =>
   [...new Set((S.stocks.symbols || []).map((s) => String(s).trim().toUpperCase()).filter((s) => /^[A-Z0-9.:^=-]{1,20}$/.test(s)))].slice(0, MAX_SYMBOLS);
-export const stockIndexes = (S) => (Array.isArray(S.stocks.indexes) ? S.stocks.indexes : []).filter((s) => INDEXES[s]);
+const stockIndexes = (S) => (Array.isArray(S.stocks.indexes) ? S.stocks.indexes : []).filter((s) => INDEXES[s]);
 
 // Loads one range: today's for the ticker and the market's state, the card's for the card.
 function load(r, force) {

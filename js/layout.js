@@ -72,7 +72,7 @@ const TICKER_H = [24, 40]; // the ticker's least and greatest height
 // The band's lines of text, measured to their baseline: a line's box runs on below its letters.
 const TEXT_IN_BAND = '.clock, .date-line, .nw-cond, .nw-meta, .nw-place, .nh-temp, .nh-pop:not(:empty)';
 // What else the band draws, measured to its edge.
-const DRAWN_IN_BAND = '.search-box, .shortcuts, .now-weather > .nw-alert, .nw-hours .wx-icon, #now-weather > .notice, #now-weather > .btn';
+const DRAWN_IN_BAND = '.search-box, .now-weather > .nw-alert, .nw-hours .wx-icon, #now-weather > .notice, #now-weather > .btn';
 
 let layout = { v: 1, rev: REV, count: null, fit: true, cols: {}, cols4: null, widths: null, widths4: null, heights: {} };
 let arranging = false;

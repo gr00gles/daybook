@@ -5,7 +5,7 @@
 // how it's set up, and a way to its own page. Each page starts with the same choice. Every change
 // saves as you make it; closing the sheet reloads the page so each card picks up the new settings.
 import { $, $$, esc } from './util.js';
-import { saveSettings, NEWS_TOPICS, ENGINES } from './settings.js';
+import { saveSettings, applyLook, NEWS_TOPICS, ENGINES, ACCENTS, SIZES } from './settings.js';
 import { extraOrigins } from './calendar.js';
 import { mountGoogle, mountGmail, mountOutlook, mountLocation, mountShippingFolders } from './setup-ui.js';
 import { holidayChoices } from './sky.js';
@@ -60,11 +60,13 @@ const PAGES = {
   news: { label: 'Headlines', icon: 'globe', group: 'cards', show: ['news'], about: 'Headlines by topic, and feeds of your own.' },
   area: { label: 'Around you', icon: 'pin', group: 'cards', show: ['area'], about: 'Concerts, shows, festivals and games near you.' },
   youtube: { label: 'YouTube', icon: 'video', group: 'cards', show: ['youtube'], about: 'New uploads from the channels you subscribe to.' },
-  shortcuts: { label: 'Shortcuts and notes', icon: 'link', group: 'cards', show: ['shortcuts', 'notes'], about: 'Groups of sites, your most visited sites, and the notes card.' },
-  general: { label: 'General', icon: 'gear', group: 'you', about: 'The theme, the clock and temperature units, and backups of your settings.' },
+  shortcuts: { label: 'Sites and notes', icon: 'link', group: 'cards', show: ['notes', 'shortcuts'], about: 'The notes card, sites you save, and your most visited sites.' },
+  general: { label: 'General', icon: 'gear', group: 'you', about: 'How Daybook looks, the clock and temperature units, and backups of your settings.' },
   accounts: { label: 'Accounts', icon: 'person', group: 'you', about: 'Google Calendar, Gmail and Outlook.' },
   search: { label: 'Search and AI', icon: 'search', group: 'you', about: 'The search box, and answers from Claude, ChatGPT and Gemini.' },
 };
+// The pages, for the jump box.
+export const settingsPages = () => Object.entries(PAGES).map(([id, { label, icon, about }]) => ({ id, label, icon, about }));
 const pageOf = (key) => Object.keys(PAGES).find((id) => PAGES[id].show?.includes(key));
 const pageAttr = (id) => (id === page || query ? '' : ' hidden');
 
@@ -412,8 +414,7 @@ ${showBlock('youtube')}
 ${showBlock('shortcuts')}
   <section id="set-sites">
     <h3>Site groups</h3>
-    <p class="hint">Groups sit at the start of the shortcuts row. Hover over one to see its sites; <strong>Edit</strong> at the end changes it.</p>
-    <div class="trk-mail">${check('show.companies', 'Show your companies in the shortcuts', d.show.companies)}</div>
+    <p class="hint">Sites you save here come up in the jump box: press <kbd>Ctrl K</kbd> (<kbd>⌘K</kbd> on a Mac) on the page and type a site’s name, or its group’s.</p>
     <div class="group-rows" id="sheet-groups"></div>
     <button class="btn small" type="button" data-action="add-group">${icon('plus')}Add a group</button>
     <p class="hint small">Your companies have their own pages: <a href="companies.html">open Companies</a>.</p>
@@ -422,9 +423,21 @@ ${showBlock('shortcuts')}
   <div class="set-page" data-page="general"${pageAttr('general')}>
     ${head('general')}
   <section id="set-you">
-    <h3>You</h3>
+    <h3>Look</h3>
     <div class="grid2">
       <label class="field"><span>Theme</span><select id="s-theme" data-path="theme">${opt('system', 'Match my computer', d.theme)}${opt('light', 'Light', d.theme)}${opt('dark', 'Dark', d.theme)}</select></label>
+      <label class="field"><span>Size of text and cards</span><select id="s-size" data-path="size">${Object.entries(SIZES).map(([k, l]) => opt(k, l, d.size)).join('')}</select></label>
+    </div>
+    <fieldset class="accents">
+      <legend>Highlight color</legend>
+      ${Object.entries(ACCENTS)
+        .map(([k, l]) => `<label title="${l}"><input type="radio" name="s-accent" data-path="accent" value="${k}"${d.accent === k ? ' checked' : ''} aria-label="${l}"><span data-accent="${k}"></span></label>`)
+        .join('')}
+    </fieldset>
+  </section>
+  <section id="set-units">
+    <h3>Clock and units</h3>
+    <div class="grid2">
       <label class="field"><span>Clock</span><select id="s-clock" data-path="clock24" data-type="bool">${opt(false, '12-hour (3:30 PM)', d.clock24)}${opt(true, '24-hour (15:30)', d.clock24)}</select></label>
       <label class="field"><span>Temperature</span><select id="s-units" data-path="units">${opt('F', 'Fahrenheit (°F)', d.units)}${opt('C', 'Celsius (°C)', d.units)}</select></label>
     </div>
@@ -879,8 +892,9 @@ const ALSO = {
   'set-news': 'rss feeds sources',
   'set-area': 'concerts shows festivals tickets nearby local',
   'set-youtube': 'videos subscriptions channels',
-  'set-sites': 'bookmarks favorites links quick links speed dial',
-  'set-you': 'dark mode light mode night mode appearance 24 hour military time metric imperial units',
+  'set-sites': 'bookmarks favorites links quick links speed dial shortcuts',
+  'set-you': 'dark mode light mode night mode appearance accent colour text font zoom bigger smaller larger accessibility',
+  'set-units': '24 hour military time metric imperial units fahrenheit celsius',
   'set-backup': 'export import download upload file save transfer another computer',
   'set-accounts': 'sign in log in login sign out log out disconnect connect reconnect welcome onboarding first time setup start over',
   'set-search': 'search engine search box bang',
@@ -1000,6 +1014,7 @@ function wire(dlg) {
     }
     if (el.dataset.path) {
       setPath(el.dataset.path, readValue(el));
+      if (['theme', 'accent', 'size'].includes(el.dataset.path)) applyLook(draft); // shows right away
     } else if (el.dataset.list) {
       listAt(el.dataset.list)[Number(el.dataset.i)][el.dataset.field] = readValue(el);
     } else if (el.dataset.holiday) {

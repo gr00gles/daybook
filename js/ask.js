@@ -7,7 +7,7 @@ import { $, esc, safeUrl, local, showPop } from './util.js';
 import { icon, aiMark } from './icons.js';
 import { allowFrames, dropFrames } from './frames.js';
 
-export const AI_DEFAULTS = { anthropicKey: '', claudeModel: 'claude-opus-5-5', openaiKey: '', openaiModel: 'gpt-5', geminiKey: '', geminiModel: 'gemini-flash-latest' };
+const AI_DEFAULTS = { anthropicKey: '', claudeModel: 'claude-opus-5-5', openaiKey: '', openaiModel: 'gpt-5', geminiKey: '', geminiModel: 'gemini-flash-latest' };
 
 export const CLAUDE_MODELS = {
   'claude-opus-5-5': 'Claude Opus 5.5 (smartest)',
@@ -34,7 +34,7 @@ export const loadAi = async () => ({ ...AI_DEFAULTS, ...(await local.get('ai')) 
 export const saveAi = (value) => local.set('ai', value);
 
 export const hasKey = (engine) => Boolean(ai[PROVIDERS[engine]?.keyField]?.trim());
-export const siteUrl = (engine, q) => PROVIDERS[engine].siteUrl.replace('%s', encodeURIComponent(q));
+const siteUrl = (engine, q) => PROVIDERS[engine].siteUrl.replace('%s', encodeURIComponent(q));
 
 // ---- Streaming ----------------------------------------------------------------------
 
@@ -158,7 +158,7 @@ function inline(s) {
     });
 }
 
-export function renderMarkdown(src) {
+function renderMarkdown(src) {
   const out = [];
   const parts = String(src).split(/^```[^\n]*\n?/m);
   parts.forEach((part, i) => {
@@ -300,7 +300,7 @@ export async function ask(engine, question) {
 
 const FRAME_RULE = 4103;
 const HOSTS = { claude: 'claude.ai', chatgpt: 'chatgpt.com', gemini: 'gemini.google.com' };
-export const SIGN_IN = { claude: 'https://claude.ai/login', chatgpt: 'https://chatgpt.com/auth/login', gemini: 'https://gemini.google.com/app' };
+const SIGN_IN = { claude: 'https://claude.ai/login', chatgpt: 'https://chatgpt.com/auth/login', gemini: 'https://gemini.google.com/app' };
 // What opens in the frame. ChatGPT sends a question in its link itself; for Claude and Gemini,
 // js/ai-page.js types it in and sends it.
 const frameUrl = (engine, q) =>

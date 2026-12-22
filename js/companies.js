@@ -1,8 +1,8 @@
 // The Companies page: one page per company you deal with, with what you need when you call or
 // log in (phone, account number, people, hours, notes, links), a summary from Wikipedia, and
 // the unread email and deliveries Daybook has seen from them. Edits save as you type.
-import { $, $$, esc, local, relTime, safeUrl, getJSON, showToast, errorText } from './util.js';
-import { loadSettings } from './settings.js';
+import { $, esc, relTime, safeUrl, getJSON, showToast, errorText, hideBrokenImages } from './util.js';
+import { applyLook, loadSettings } from './settings.js';
 import { icon } from './icons.js';
 import { deliveriesFrom, deliveryRows, initDeliveries } from './packages.js';
 import {
@@ -10,7 +10,8 @@ import {
 } from './companies-store.js';
 
 const S = await loadSettings();
-if (S.theme !== 'system') document.documentElement.dataset.theme = S.theme;
+applyLook(S);
+hideBrokenImages();
 $('#co-back').insertAdjacentHTML('afterbegin', icon('chevron-left'));
 $('#co-add').insertAdjacentHTML('afterbegin', icon('plus'));
 initDeliveries();

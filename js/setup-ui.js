@@ -12,7 +12,6 @@ import { icon } from './icons.js';
 
 const check = '<svg class="ok-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const connected = (who) => `<p class="acct-status">${check}<span>Connected as <strong>${esc(who)}</strong></span></p>`;
-const opt = (value, label, current) => `<option value="${esc(value)}"${String(value) === String(current) ? ' selected' : ''}>${esc(label)}</option>`;
 
 // ---- Google (Calendar) -------------------------------------------------------------
 

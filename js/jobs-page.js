@@ -5,7 +5,7 @@
 // when that copy is old. jobs.html#closing (from the search bar) starts on the postings that
 // close soon, soonest first.
 import { $, esc, updatedText, errorText } from './util.js';
-import { loadSettings } from './settings.js';
+import { applyLook, loadSettings } from './settings.js';
 import { icon } from './icons.js';
 import {
   loadJobs, pick, ruleCount, JOB_DAYS, whenText, postingUrl, agencyName, numberIn, shortDate, loadDetails, withDetails, ensureDetails, onDetails, salaryText,
@@ -13,7 +13,7 @@ import {
 } from './jobs.js';
 
 const S = await loadSettings();
-if (S.theme !== 'system') document.documentElement.dataset.theme = S.theme;
+applyLook(S);
 $('#jp-back').insertAdjacentHTML('afterbegin', icon('chevron-left'));
 $('.jp-search').insertAdjacentHTML('afterbegin', icon('search'));
 $('#jp-edit').insertAdjacentHTML('afterbegin', icon('edit'));

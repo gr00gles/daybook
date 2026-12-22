@@ -28,9 +28,7 @@
         </div>
         <div class="places pop" id="places" hidden></div>
         <div class="ask pop" id="ask" role="region" aria-label="Answer" hidden></div>
-        <div class="engines" id="engines" role="radiogroup" aria-label="Search with"></div>
       </form>
-      <nav class="shortcuts" id="shortcuts" aria-label="Shortcuts" data-section="shortcuts"></nav>
     </section>
 
     <div class="sky-end">
@@ -53,6 +51,7 @@
         <button class="icon-btn" id="menu-btn" type="button" title="Settings, refresh and arrange" aria-label="Menu" aria-haspopup="menu" aria-expanded="false" aria-controls="tool-menu"></button>
         <div class="tool-menu pop" id="tool-menu" role="menu" aria-label="Menu" hidden>
           <button class="tool-item" id="settings-btn" type="button" role="menuitem"></button>
+          <button class="tool-item" id="jump-btn" type="button" role="menuitem"></button>
           <button class="tool-item" id="refresh-btn" type="button" role="menuitem"></button>
           <button class="tool-item" id="arrange-btn" type="button" role="menuitem" aria-pressed="false"></button>
         </div>
@@ -91,6 +90,11 @@
         <span class="stamp" id="notes-state"></span>
       </header>
       <textarea id="notes" class="notes" maxlength="6000" placeholder="Jot something down. It syncs with your Chrome profile." aria-labelledby="notes-h"></textarea>
+      <div class="notes-tools">
+        <button class="btn small" type="button" id="notes-check" title="Put a box on this line (Ctrl+Enter). Click a box to tick it."></button>
+        <span class="notes-count" id="notes-count" aria-live="polite"></span>
+        <button class="linklike" type="button" id="notes-clear" hidden>Clear done</button>
+      </div>
     </section>
   </div>
 
@@ -188,6 +192,7 @@
 <div class="update-bar pop" id="update-bar" role="status" hidden></div>
 <div class="arrange-bar pop" id="arrange-bar" role="region" aria-label="Arrange cards" hidden></div>
 <div class="toast pop" id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="jump" class="jump" aria-label="Jump to"></dialog>
 <dialog id="settings" class="sheet" aria-label="Settings"></dialog>
 <dialog id="welcome" class="welcome" aria-label="Set up Daybook"></dialog>
 <dialog id="event-dialog" class="event-dialog" aria-labelledby="ev-h"></dialog>

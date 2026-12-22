@@ -1,6 +1,5 @@
 import { $, esc, cached, local, relTime, errorText, safeUrl } from './util.js';
 import { NEWS_TOPICS } from './settings.js';
-import { icon } from './icons.js';
 import { setTicker } from './ticker.js';
 
 let feeds = [];
