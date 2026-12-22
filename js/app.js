@@ -374,12 +374,18 @@ async function initNotes() {
 // ---- Updates -----------------------------------------------------------------------
 // Chrome serves an unpacked extension's pages straight from its folder, so new tabs pick up
 // updated files on their own. A new manifest or background worker needs Chrome to restart
-// the extension, which is what the button does.
+// the extension: a new tab does that by itself, and background.js opens a fresh tab, since the
+// restart closes this one. Each version is tried once; if it didn't take, the button is there.
 
 async function checkForUpdate() {
   try {
     const onDisk = await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' }).then((r) => r.json());
     if (!onDisk.version || onDisk.version === chrome.runtime.getManifest().version) return;
+    if ((await chrome.storage.local.get('update:tried'))['update:tried'] !== onDisk.version) {
+      await chrome.storage.local.set({ 'update:tried': onDisk.version, 'update:reopen': Date.now() });
+      chrome.runtime.reload();
+      return;
+    }
     const bar = $('#update-bar');
     bar.innerHTML = `<span>Daybook ${esc(onDisk.version)} is downloaded.</span><button class="btn small primary" type="button" id="update-go">Finish update</button>`;
     bar.hidden = false;

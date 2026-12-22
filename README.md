@@ -85,6 +85,6 @@ Daybook never sends email. It changes mail only when you click **Mark as read** 
 
 ## Updating
 
-**Your own copy (from GitHub):** open GitHub Desktop, choose the `daybook` repository and click **Fetch origin**, then **Pull origin**. The next new tab has the changes. If it shows **Finish update**, click it once and open a new tab.
+**Your own copy (from GitHub):** open GitHub Desktop, choose the `daybook` repository and click **Fetch origin**, then **Pull origin**. The next new tab has the changes; when an update needs Daybook restarted, that tab does it and reopens. **Finish update** shows only if the restart didn't take.
 
 **Copies you shared as a zip:** send a new zip; the person replaces the files in their `daybook` folder and opens a new tab (clicking **Finish update** if it appears). Sign-ins and settings are kept.
