@@ -4,7 +4,7 @@
 // carries the same answer inside it. Kept on this computer: a week for each logo found.
 import { local } from './util.js';
 
-const KEY = 'stocks:logos:v2'; // { [symbol]: { at, url } }, url '' for a symbol without one
+const KEY = 'stocks:logos:v3'; // { [symbol]: { at, url } }, url '' for a symbol without one
 const HOST = 'https://query1.finance.yahoo.com';
 const KEEP = 7 * 86400e3;
 const RETRY = 3600e3; // after none was found
@@ -24,9 +24,17 @@ async function crumb() {
 
 const logoIn = (r) => [r?.logoUrl, r?.companyLogoUrl].find((u) => /^https:\/\/s\.yimg\.com\//.test(u || '')) || '';
 
-// A quote page holds the answers it was built from, each as JSON in a script of its own.
+// The logo in a quote page's header, or else in the answers the page was built from, each kept
+// as JSON in a script of its own.
 export function logoOnPage(html, symbol) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
+  // The header's picture is the company's, wherever Yahoo serves it from.
+  const pic = doc.querySelector('[data-testid="quote-hdr"] picture');
+  if (pic) {
+    const first = (el, name) => (el.getAttribute(name) || '').split(',')[0].trim().split(/\s+/)[0];
+    const src = [...pic.querySelectorAll('img, source')].flatMap((el) => [first(el, 'src'), first(el, 'srcset')]).find((u) => u.startsWith('https://'));
+    if (src) return src;
+  }
   for (const script of doc.querySelectorAll('script[type="application/json"]')) {
     try {
       const outer = JSON.parse(script.textContent);
