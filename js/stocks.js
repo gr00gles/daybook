@@ -208,6 +208,61 @@ async function fetchMarkets(key, symbols, indexes, range) {
   };
 }
 
+// ---- Before and after the bell ---------------------------------------------------------
+
+// The latest trade outside regular hours, if there's been one since the last regular trade.
+export function parseExtended(r) {
+  const m = r.meta || {};
+  const closes = r.indicators?.quote?.[0]?.close || [];
+  const times = r.timestamp || [];
+  const closed = m.regularMarketTime || 0;
+  for (let i = times.length - 1; i >= 0 && times[i] > closed + 60; i--)
+    if (Number.isFinite(closes[i])) return { price: closes[i], t: times[i] * 1000 };
+  return null;
+}
+
+async function extended(symbol) {
+  const qs = new URLSearchParams({ range: '1d', interval: '5m', includePrePost: 'true' });
+  const res = await fetch(`${YAHOO[0]}/v8/finance/chart/${encodeURIComponent(symbol)}?${qs}`, { credentials: 'omit', cache: 'no-store' });
+  if (!res.ok) throw new Error(`Yahoo Finance returned ${res.status}`);
+  const r = (await res.json())?.chart?.result?.[0];
+  return r ? parseExtended(r) : null;
+}
+
+let after = {}; // symbol -> { price, t }
+
+function loadExtended() {
+  const symbols = stockSymbols(settings);
+  const { session, isOpen } = guessMarket();
+  if (isOpen) return;
+  return cached({
+    key: 'stocks:ext',
+    sig: hash(symbols),
+    maxAge: (session === 'closed' ? 60 : 2) * 60e3,
+    fetch: async () => {
+      const got = await Promise.allSettled(symbols.map(extended));
+      if (got.every((r) => r.status === 'rejected')) throw got[0].reason;
+      return Object.fromEntries(symbols.map((s, i) => [s, got[i].value || null]));
+    },
+    render: (data) => {
+      if (!data || JSON.stringify(data) === JSON.stringify(after)) return;
+      after = data;
+      load(range, false);
+    },
+  });
+}
+
+// What a row says about it: the price and the change from the last regular close, while that
+// trade is newer than the close.
+function outside(q) {
+  const x = after[q.symbol];
+  if (!x || guessMarket().isOpen || !q.t || x.t <= q.t + 60e3) return null;
+  // The quote's price is the last close whatever range the card shows.
+  const pct = ((x.price - q.price) / q.price) * 100;
+  const label = Number(nyParts(x.t).hour) < 12 ? 'Pre' : 'After';
+  return { label, price: x.price, pct, dir: pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat' };
+}
+
 // ---- Drawing --------------------------------------------------------------------------------
 
 // Prices under a dollar get four places; so does a change in one (`of` is the price).
@@ -266,13 +321,15 @@ function row(q, range) {
     return `<li><a class="tk missing" href="${esc(quoteUrl(q.symbol))}">${logo(q.symbol)}<span class="tk-sym">${esc(q.symbol)}</span><span class="tk-none">${esc(why)}</span></a></li>`;
   }
   const sign = { up: '+', down: '−' }[dirOf(q)] || '';
-  return `<li><a class="tk ${dirOf(q)}" href="${esc(quoteUrl(q.symbol))}" title="${esc(tip(q, range))}">
+  const x = outside(q);
+  const xSign = { up: '+', down: '−' }[x?.dir] || '';
+  return `<li><a class="tk ${dirOf(q)}" href="${esc(quoteUrl(q.symbol))}" title="${esc(tip(q, range))}${x ? esc(`\n${x.label === 'Pre' ? 'Pre-market' : 'After hours'} ${money(x.price)} (${xSign}${Math.abs(x.pct).toFixed(2)}%)`) : ''}">
     ${logo(q.symbol)}
     <span class="tk-sym">${esc(q.symbol)}</span>
     <span class="tk-name">${esc(shortName(q.name || ''))}</span>
     <span class="tk-chart" aria-hidden="true">${chart(q, range)}</span>
-    <span class="tk-last">${money(q.price)}</span>
-    <span class="tk-pct">${q.pct == null ? '–' : `${sign}${pctText(q)}`}</span>
+    <span class="tk-last">${money(q.price)}${x ? `<small>${x.label} ${money(x.price)}</small>` : ''}</span>
+    <span class="tk-pct">${q.pct == null ? '–' : `${sign}${pctText(q)}`}${x ? `<small class="${x.dir}">${xSign}${Math.abs(x.pct).toFixed(2)}%</small>` : ''}</span>
   </a></li>`;
 }
 
@@ -406,4 +463,5 @@ export async function refreshStocks(S, force = false) {
   });
   load('1d', force);
   if (range !== '1d') load(range, force);
+  loadExtended();
 }

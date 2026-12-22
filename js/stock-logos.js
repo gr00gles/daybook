@@ -1,13 +1,13 @@
-// The logos Yahoo Finance shows beside a symbol. Only its quote service gives their addresses,
-// and it wants a Yahoo cookie (yours, or the one fc.yahoo.com hands out) and the token ("crumb")
-// that goes with it. Kept on this computer: a week for each symbol.
+// The logos Yahoo Finance shows beside a symbol. Their addresses come from its quote service,
+// which wants a Yahoo cookie (yours, or the one fc.yahoo.com hands out) and the token ("crumb")
+// that goes with it; when that's refused, from the symbol's own page on finance.yahoo.com, which
+// carries the same answer inside it. Kept on this computer: a week for each logo found.
 import { local } from './util.js';
 
-const KEY = 'stocks:logos'; // { [symbol]: { at, url } }, url '' for a symbol without one
+const KEY = 'stocks:logos:v2'; // { [symbol]: { at, url } }, url '' for a symbol without one
 const HOST = 'https://query1.finance.yahoo.com';
 const KEEP = 7 * 86400e3;
-const RETRY = 3600e3; // after Yahoo couldn't be asked
-let failedAt = 0;
+const RETRY = 3600e3; // after none was found
 
 async function crumb() {
   const ask = async () => {
@@ -22,32 +22,65 @@ async function crumb() {
   return ask();
 }
 
-async function fetchLogos(symbols) {
+const logoIn = (r) => [r?.logoUrl, r?.companyLogoUrl].find((u) => /^https:\/\/s\.yimg\.com\//.test(u || '')) || '';
+
+// A quote page holds the answers it was built from, each as JSON in a script of its own.
+export function logoOnPage(html, symbol) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  for (const script of doc.querySelectorAll('script[type="application/json"]')) {
+    try {
+      const outer = JSON.parse(script.textContent);
+      const body = typeof outer.body === 'string' ? JSON.parse(outer.body) : outer;
+      const found = logoIn(body?.quoteResponse?.result?.find((r) => r.symbol === symbol && logoIn(r)));
+      if (found) return found;
+    } catch {}
+  }
+  return '';
+}
+
+async function fromPage(symbol) {
+  const res = await fetch(`https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}/`, { credentials: 'include' });
+  if (!res.ok) throw new Error(`Yahoo Finance's page returned ${res.status}`);
+  return logoOnPage(await res.text(), symbol);
+}
+
+async function fromQuotes(symbols) {
   const token = await crumb();
   if (!token) throw new Error('Yahoo gave no crumb');
   const qs = new URLSearchParams({ symbols: symbols.join(','), fields: 'logoUrl,companyLogoUrl', imgHeights: '50', imgWidths: '50', imgLabels: 'logoUrl', crumb: token });
   const res = await fetch(`${HOST}/v7/finance/quote?${qs}`, { credentials: 'include' });
   if (!res.ok) throw new Error(`Yahoo Finance returned ${res.status}`);
   const result = (await res.json())?.quoteResponse?.result || [];
-  return Object.fromEntries(
-    result.map((r) => [r.symbol, [r.logoUrl, r.companyLogoUrl].find((u) => /^https:\/\/s\.yimg\.com\//.test(u || '')) || '']),
-  );
+  return Object.fromEntries(result.map((r) => [r.symbol, logoIn(r)]));
+}
+
+async function fetchLogos(symbols) {
+  let found = {};
+  try {
+    found = await fromQuotes(symbols);
+  } catch (err) {
+    console.warn('[daybook] Yahoo logos by quote:', err);
+  }
+  for (const s of symbols) {
+    if (found[s]) continue;
+    try {
+      found[s] = await fromPage(s);
+    } catch (err) {
+      console.warn('[daybook] Yahoo logo from its page:', s, err);
+    }
+  }
+  return found;
 }
 
 // { symbol: logo address } for those that have one.
 export async function loadLogos(symbols) {
   const known = (await local.get(KEY)) || {};
   const now = Date.now();
-  const due = symbols.filter((s) => !known[s] || now - known[s].at > KEEP);
-  if (due.length && now - failedAt > RETRY) {
-    try {
-      const found = await fetchLogos(due);
-      for (const s of due) known[s] = { at: now, url: found[s] || '' };
-      await local.set(KEY, known);
-    } catch (err) {
-      failedAt = now;
-      console.warn('[daybook] Yahoo logos:', err);
-    }
+  const due = symbols.filter((s) => !known[s] || now - known[s].at > (known[s].url ? KEEP : RETRY));
+  if (due.length) {
+    const found = await fetchLogos(due);
+    for (const s of due) known[s] = { at: now, url: found[s] || known[s]?.url || '' };
+    await local.set(KEY, known);
   }
   return Object.fromEntries(symbols.filter((s) => known[s]?.url).map((s) => [s, known[s].url]));
 }
