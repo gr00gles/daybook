@@ -1822,28 +1822,18 @@ a.chip:hover { background: var(--fill-2); }
 /* ---- Markets ----------------------------------------------------------------- */
 
 .head-meta.open::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--good); vertical-align: 1px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 20%, transparent); }
-/* One line, however narrow: the market's state gets cut short (all of it is in its tooltip), and
-   the range tabs sit at the end, small. */
-#card-stocks > .card-head { flex-wrap: nowrap; align-items: center; margin-bottom: 8px; }
-#card-stocks > .card-head > h2 { flex: none; }
-#stocks-state, #stocks-updated { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The state's first word ("Closed") stays whole; what follows the dot is cut short first. */
-#stocks-state { display: flex; align-items: center; }
-#stocks-state::before, #stocks-state > .st-word { flex: none; }
-#stocks-state > .st-more { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The title and the range tabs on one line, the market's state on a line of its own under them. */
+#card-stocks > .card-head { flex-wrap: wrap; align-items: center; row-gap: 2px; margin-bottom: 6px; }
+#card-stocks > .card-head > h2 { flex: none; align-self: center; }
+#stocks-state, #stocks-updated { order: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#stocks-state { flex: 1 1 60%; }
 #stocks-updated:empty { display: none; }
-.mk-ranges { flex: none; gap: 1px; margin: -2px -6px -2px auto; padding: 2px; }
+.card-head > .mk-ranges { flex: none; align-self: center; gap: 1px; margin: -2px -6px -2px auto; padding: 2px; }
 .mk-ranges .tab { padding: 3px 7px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
-/* The card is a container of its own for its head: narrow, the tabs tighten, and narrower still
-   the state's words give way to its dot rather than show a word cut off. */
 #card-stocks { container: markets / inline-size; }
 @container markets (max-width: 330px) {
   .mk-ranges .tab { padding-inline: 5px; }
 }
-@container markets (max-width: 270px) {
-  #stocks-state > * { display: none; }
-}
-#card-stocks .stamp:not(:empty) + .mk-ranges { margin-left: 0; }
 
 /* A small line chart (util.js sparkline), in the color of the text around it. */
 .spark { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -1855,74 +1845,28 @@ a.chip:hover { background: var(--fill-2); }
 .spark-dot { stroke-width: 5; }
 .spark-halo { stroke-width: 11; opacity: .2; }
 
-/* The indexes along the top: one row, each the name and its change over the value and a small
-   chart, washed green or red by which way it went. More than fit scroll sideways (stocks.js),
-   fading at an end with more past it. */
-.mk-idxs {
-  display: flex;
-  gap: 6px;
-  margin: 0 0 10px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-.mk-idxs::-webkit-scrollbar { display: none; }
-.mk-idxs[data-more="right"] { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
-.mk-idxs[data-more="left"] { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
-.mk-idxs[data-more="left right"] { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
-.mk-idx {
-  --dir: var(--muted);
-  flex: 1 0 128px;
-  min-width: 0;
-  scroll-snap-align: start;
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  gap: 2px 8px;
-  padding: 7px 10px 8px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--dir) 9%, var(--fill));
-  text-decoration: none;
-  font-variant-numeric: tabular-nums;
-  transition: background-color .12s ease;
-}
-.mk-idx.up { --dir: var(--good); }
-.mk-idx.down { --dir: var(--critical); }
-.mk-idx:hover { background: color-mix(in srgb, var(--dir) 15%, var(--fill-2)); }
-.mk-idx-top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; min-width: 0; }
-.mk-idx-name { min-width: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mk-idx-chg { flex: none; font-size: 11.5px; font-weight: 700; color: var(--dir); white-space: nowrap; }
-.mk-idx-val { font-size: 14px; font-weight: 650; color: var(--ink); white-space: nowrap; }
-.mk-idx-spark { justify-self: end; width: 100%; max-width: 56px; height: 16px; color: var(--dir); }
-.mk-idx-spark .spark-dot { stroke-width: 4; }
-.mk-idx-spark .spark-halo { display: none; }
-
-/* Four rows, whatever it holds: up to four symbols in one column, each with its name, five to
-   eight in two side by side, filled down then across. On its own the card is the four rows at
-   their tightest, the least the board gives it (js/layout.js); at the height the board sets, the
-   rows spread out to fill it, up to --tk-row each. */
-#card-stocks { --tk-min: 42px; --tk-row: 58px; }
-#card-stocks:has(.tickers.two) { --tk-min: 30px; --tk-row: 48px; }
-#stocks-body { min-height: calc(4 * var(--tk-min)); container-type: inline-size; }
-.tickers {
-  list-style: none; margin: 0 -10px; padding: 0; display: grid; gap: 0 8px; line-height: 18px;
-  grid-template-rows: repeat(4, var(--tk-min)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-}
-.tickers > li { display: flex; }
-.tickers > li > .tk { flex: 1; min-width: 0; padding-block: 0; }
+/* A table without its frame: a line a symbol, hairlines between, color only on the chart and the
+   change. The card is at least its rows at their tightest (js/layout.js); at the height the board
+   sets, they spread out to fill it, up to --tk-row each. */
+#card-stocks { --tk-min: 30px; --tk-row: 46px; }
+#stocks-body { container-type: inline-size; }
+.tickers { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: var(--tk-min); line-height: 18px; }
+.tickers > li { display: flex; min-height: 0; border-top: 1px solid var(--hair); }
 /* minmax(0, 1fr): as wide as the card, never as wide as the head's line of text. */
 #card-stocks.fixed { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
 #card-stocks.fixed > .card-body { display: flex; flex-direction: column; min-height: 0; }
-#card-stocks.fixed .tickers { flex: 1; min-height: 0; grid-template-rows: repeat(4, minmax(var(--tk-min), var(--tk-row))); }
+#card-stocks.fixed .tickers { flex: 1; min-height: 0; grid-auto-rows: minmax(var(--tk-min), var(--tk-row)); }
 .tk {
   --dir: var(--muted);
+  flex: 1;
+  min-width: 0;
   display: grid;
-  grid-template-columns: auto minmax(52px, 1.15fr) minmax(40px, 1fr) auto auto;
+  grid-template-columns: 48px minmax(0, 1fr) 52px 66px 62px;
   align-items: center;
-  gap: 12px;
-  padding: 4px 10px;
-  border-radius: 12px;
+  column-gap: 10px;
+  margin-inline: -6px;
+  padding-inline: 6px;
+  border-radius: 6px;
   text-decoration: none;
   font-variant-numeric: tabular-nums;
   transition: background-color .12s ease;
@@ -1930,82 +1874,23 @@ a.chip:hover { background: var(--fill-2); }
 .tk.up { --dir: var(--good); }
 .tk.down { --dir: var(--critical); }
 .tk:hover { background: var(--fill); }
-/* The company's logo on white, or the symbol's first letter on a color of its own. */
-.tk-logo {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--c) 18%, var(--raised));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent);
-  color: color-mix(in srgb, var(--c) 72%, var(--ink));
-  font: 700 13px/1 var(--font-display);
+.tk-sym { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-name { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-chart { height: min(18px, 100%); color: var(--dir); }
+.tk-chart .spark-line { stroke-width: 1.3; }
+.tk-last { justify-self: end; font-size: 13.5px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.tk-pct { justify-self: end; font-size: 13px; font-weight: 650; color: var(--dir); white-space: nowrap; }
+.tk.missing { grid-template-columns: 48px minmax(0, 1fr); }
+.tk-none { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Narrower, the name goes (it's in the tooltip), then the chart. */
+@container (max-width: 380px) {
+  .tk:not(.missing) { grid-template-columns: 48px minmax(0, 1fr) 66px 62px; }
+  .tk-name { display: none; }
+  .tk-chart { width: 100%; max-width: 84px; justify-self: center; }
 }
-.tk-logo img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 6px; object-fit: contain; background: #fff; }
-.tk-id { display: grid; min-width: 0; line-height: 1.25; }
-.tk-sym { font-size: 13.5px; font-weight: 700; letter-spacing: .02em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tk-name { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tk-chart { height: min(30px, 100%); align-self: center; color: var(--dir); }
-.tk-price { display: grid; justify-items: end; line-height: 1.2; white-space: nowrap; }
-.tk-last { font: 600 15px var(--font-body); color: var(--ink); }
-.tk-abs { font-size: 11.5px; font-weight: 600; color: var(--dir); }
-/* The change in percent, white on green or red. */
-.tk-pill {
-  min-width: 66px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: var(--fill-2);
-  color: var(--ink-2);
-  font-size: 12.5px;
-  font-weight: 700;
-  text-align: center;
-  white-space: nowrap;
-}
-.tk.up .tk-pill, .tk.down .tk-pill { background: var(--dir); color: var(--raised); }
-.tk.missing { grid-template-columns: auto minmax(52px, 1.15fr) minmax(0, 3fr); }
-.tk-none { font-size: 13px; color: var(--muted); }
-/* A narrow card keeps the logo, the symbol, the price and the change. */
-@container (max-width: 360px) {
-  .tk { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; }
+@container (max-width: 240px) {
+  .tk:not(.missing) { grid-template-columns: minmax(0, 1fr) auto 58px; }
   .tk-chart { display: none; }
-}
-@container (max-width: 270px) {
-  .tk { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .tk-logo { display: none; }
-}
-/* Two columns: the logo, the symbol, a small chart, the price and the change in percent (the
-   change in dollars and the name are in the row's tooltip). Narrower, the chart goes, then the
-   price moves under the symbol (the rows get a little taller), then the logo goes. */
-.tickers.two .tk { grid-template-columns: auto minmax(0, 1fr) minmax(28px, 44px) auto auto; gap: 8px; }
-.tickers.two .tk-logo { width: 22px; height: 22px; font-size: 11px; }
-.tickers.two .tk-logo img { padding: 4px; }
-.tickers.two .tk-name, .tickers.two .tk-abs { display: none; }
-.tickers.two .tk-chart { height: min(18px, 100%); }
-.tickers.two .tk-last { font-size: 14px; }
-.tickers.two .tk-pill { min-width: 58px; padding: 3px 6px; font-size: 12px; }
-@container (max-width: 540px) {
-  .tickers.two .tk { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-  .tickers.two .tk-chart { display: none; }
-}
-@container (max-width: 430px) {
-  .tickers.two { --tk-min: 40px; --tk-row: 52px; }
-  .tickers.two .tk { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 6px; padding-inline: 6px; }
-  .tickers.two .tk-logo { grid-area: 1 / 1 / 3 / 2; width: 24px; height: 24px; font-size: 11.5px; }
-  .tickers.two .tk-id { grid-area: 1 / 2; align-self: end; }
-  .tickers.two .tk-price { grid-area: 2 / 2; justify-items: start; align-self: start; }
-  .tickers.two .tk-sym { font-size: 13px; letter-spacing: 0; }
-  .tickers.two .tk-last { font-size: 12.5px; font-weight: 500; color: var(--muted); }
-  .tickers.two .tk-pill { grid-area: 1 / 3 / 3 / 4; min-width: 0; padding: 3px 6px; font-size: 11.5px; }
-  .tickers.two .tk-none { grid-area: 2 / 2 / 3 / 4; align-self: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
-}
-@container (max-width: 280px) {
-  .tickers.two .tk { grid-template-columns: minmax(0, 1fr) auto; }
-  .tickers.two .tk-logo { display: none; }
-  .tickers.two :is(.tk-id, .tk-price, .tk-none) { grid-column: 1; }
-  .tickers.two .tk-pill { grid-column: 2; }
 }
 
 /* ---- Teams ------------------------------------------------------------------- */

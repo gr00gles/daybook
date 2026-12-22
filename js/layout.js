@@ -47,7 +47,7 @@ const FLOOR = { 'card-month': 320 };
 // Cards that keep at least this many items however short the column, taking the room from the
 // cards beside them, unless those are already as short as they go (see giveWay). The month
 // keeps every event its days show (up to three a day, unless that leaves too little room; see
-// giveWay), and Markets its four rows, tight (see needed).
+// giveWay), and Markets every row, tight (see needed).
 const KEEP = { 'card-jobs': 2, 'card-deliveries': 4, 'card-teams': 2 };
 // Pairs of cards that share the room the split gives the two of them when they're in one
 // column: the first takes what it needs to show everything (no more, even under MIN_HEIGHT),
@@ -162,7 +162,7 @@ function fitItems(card, h) {
 const share = (card) => SHARE[card.id] || 2;
 
 // The height a card needs to show what it keeps, measured at its own height (see release): its
-// first KEEP items, the whole month with every event its days show, or Markets' four rows at
+// first KEEP items, the whole month with every event its days show, or Markets' rows at
 // their tightest (styles.css spreads them out in a taller card).
 function needed(card) {
   if (card.id === 'card-month' || card.id === 'card-stocks') return card.offsetHeight;
