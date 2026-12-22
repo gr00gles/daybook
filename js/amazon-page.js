@@ -1,4 +1,4 @@
-// Runs on an Amazon order's details page that Daybook opens out of sight, in a frame on the new
+// Runs on an Amazon order's details page, or its invoice, that Daybook opens out of sight, in a frame on the new
 // tab page (amazon.js). It hands Daybook the names of the items in the order, the words of the
 // links to their product pages, their pictures and the pages themselves. The page also shows other products ("Customers also bought" and
 // the like), in carousels and with links Amazon tags differently: the order's own links carry a
@@ -21,7 +21,7 @@
   const refOf = (href) => href.match(/(?:\/ref=|[?&]ref_?=)([^/?&#]+)/)?.[1] || '';
   const asinOf = (a) => (a.getAttribute('href') || '').match(PRODUCT)?.[1] || '';
   // A picture's address, also when it hasn't loaded yet (Amazon fills some in as they scroll into view).
-  const PIC = /^https:\/\/[^/]*media-amazon\.com\/images\/I\//;
+  const PIC = /^https:\/\/[^/]*(?:media-amazon|ssl-images-amazon)\.com\/images\/I\//;
   const srcOf = (img) => {
     if (!img) return '';
     const set = (img.getAttribute('srcset') || img.getAttribute('data-srcset') || '').split(',').map((p) => p.trim().split(/\s+/)[0]);
@@ -83,10 +83,12 @@
     return itemsIn(own.length ? own : links.filter((a) => !a.closest(ELSEWHERE) && !OTHER_REF.test(refOf(a.getAttribute('href')))));
   };
 
-  // The page may fill in after it loads: look a few times, for up to 15 seconds.
+  // The page may fill in after it loads: look a few times, for up to 15 seconds, and give
+  // pictures that come after the names a few seconds more.
   const check = () => {
     const found = names();
-    if (found.length || Date.now() - started > 15000) {
+    const waited = Date.now() - started;
+    if ((found.length && (waited > 6000 || found.every((i) => i.image))) || waited > 15000) {
       const top = found.slice(0, 8);
       chrome.runtime.sendMessage({ type: 'amazon-order', order, items: top.map((i) => i.name), images: top.map((i) => i.image), links: top.map((i) => i.link) });
       return;
