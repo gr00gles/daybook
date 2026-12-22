@@ -1848,7 +1848,7 @@ a.chip:hover { background: var(--fill-2); }
 /* A table without its frame: a line a symbol, hairlines between, color only on the chart and the
    change. The card is at least its rows at their tightest (js/layout.js); at the height the board
    sets, they spread out to fill it, up to --tk-row each. */
-#card-stocks { --tk-min: 30px; --tk-row: 46px; }
+#card-stocks { --tk-min: 32px; --tk-row: 46px; }
 #stocks-body { container-type: inline-size; }
 .tickers { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: var(--tk-min); line-height: 18px; }
 .tickers > li { display: flex; min-height: 0; border-top: 1px solid var(--hair); }
@@ -1880,6 +1880,11 @@ a.chip:hover { background: var(--fill-2); }
 .tk-chart .spark-line { stroke-width: 1.3; }
 .tk-last { justify-self: end; font-size: 13.5px; font-weight: 500; color: var(--ink); white-space: nowrap; }
 .tk-pct { justify-self: end; font-size: 13px; font-weight: 650; color: var(--dir); white-space: nowrap; }
+/* Before or after the bell: a second, smaller line under the price and the change. */
+.tk-last, .tk-pct { display: grid; justify-items: end; line-height: 1.15; }
+.tk-last small, .tk-pct small { font-size: 11px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.tk-pct small.up { color: var(--good); }
+.tk-pct small.down { color: var(--critical); }
 .tk.missing { grid-template-columns: 20px 48px minmax(0, 1fr); }
 .tk-logo { position: relative; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; overflow: hidden; background: var(--fill-2); color: var(--muted); font-size: 10.5px; font-weight: 700; }
 .tk-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
