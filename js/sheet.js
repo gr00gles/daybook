@@ -54,7 +54,7 @@ const PAGES = {
   calendar: { label: 'Calendar', icon: 'clock', group: 'cards', show: ['today', 'month', 'holidays'], about: 'Today, the month, holidays, calendars by link, and when to leave for events.' },
   mail: { label: 'Mail and deliveries', icon: 'mail', group: 'cards', show: ['mail', 'deliveries'], about: 'Unread Gmail and Outlook, and packages on their way.' },
   weather: { label: 'Weather', icon: 'drop', group: 'cards', show: ['weather', 'alerts'], about: 'Today’s weather in the top bar, the week when you click it, and severe weather alerts.' },
-  stocks: { label: 'Markets', icon: 'money', group: 'cards', show: ['stocks'], about: 'Your watchlist with a chart for each, the indexes, and how they’ve done today or over a year.' },
+  stocks: { label: 'Markets', icon: 'money', group: 'cards', show: ['stocks'], about: 'Your watchlist with a chart for each, and how they’ve done today or over a year.' },
   jobs: { label: 'NYS jobs', icon: 'building', group: 'cards', show: ['jobs'], about: 'New vacancies from StateJobsNY that match your search.' },
   teams: { label: 'Teams', icon: 'star', group: 'cards', show: ['teams'], about: 'Next games, live scores and news for the teams you follow.' },
   news: { label: 'Headlines', icon: 'globe', group: 'cards', show: ['news'], about: 'Headlines by topic, and feeds of your own.' },
@@ -315,12 +315,12 @@ ${showBlock('weather')}
 ${showBlock('stocks')}
   <section id="set-stocks">
     <h3>Your watchlist</h3>
-    <p class="hint">Up to ${MAX_SYMBOLS} stocks, funds or other symbols, as Yahoo Finance writes them (BRK-B, ^GSPC, BTC-USD). Four show with their names and a chart for each; five to eight in two columns. The tabs on the card show the day, 5 days, a month, 6 months or a year.</p>
+    <p class="hint">Up to ${MAX_SYMBOLS} stocks, funds or other symbols, as Yahoo Finance writes them (BRK-B, ^GSPC, BTC-USD). Each gets a line with its name, a small chart, price and change. The tabs on the card show the day, 5 days, a month, 6 months or a year.</p>
     <div id="sheet-symbols"></div>
   </section>
   <section id="set-indexes">
-    <h3>Along the top of the card</h3>
-    <p class="hint">They share one row. When they don’t all fit, scroll it sideways.</p>
+    <h3>Indexes in the ticker</h3>
+    <p class="hint">These show in the ticker when Markets is in it.</p>
     <div class="topics">${Object.entries(INDEXES)
       .map(([k, l]) => `<label class="check"><input type="checkbox" data-index="${esc(k)}"${(d.stocks.indexes || []).includes(k) ? ' checked' : ''}><span>${esc(l)}</span></label>`)
       .join('')}</div>
