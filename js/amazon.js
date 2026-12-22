@@ -8,12 +8,13 @@ import { allowFrames, dropFrames, readHidden } from './frames.js';
 
 // v6: pictures taken from the invoice when the order's page gives none; v5: pictures found beside the items' links too (v4 added the items' pages, v3 their pictures;
 // v2 left out the products Amazon suggests).
-const KEY = 'amazon:orders:v6'; // { [order number]: { at, items: [names], images: [urls], links: [urls] } or { at, error } }
+const KEY = 'amazon:orders:v6'; // { [order number]: { at, items: [names], images: [urls], links: [urls], tries } or { at, error } }
 const RULE = 4103; // the session rule that lets amazon.com's order pages load in Daybook's frames
 const PER_RUN = 4; // pages read each time, so a new tab isn't kept busy
 const WAIT = 30e3;
 const RETRY = 6 * 3600e3; // a page that couldn't be read gets another look after this
 const FORGET = 30 * 86400e3;
+const TRIES = 3; // reads of an order before giving up on its missing pictures
 
 // An Amazon order number: 113-7709954-3007449.
 export const isAmazonOrder = (o) => /^\d{3}-\d{7}-\d{7}$/.test(o || '');
@@ -39,6 +40,14 @@ async function readOrder(order) {
   return { ...page, images };
 }
 
+// Whether an order is due a read: not looked up yet, or a while since a read that failed or
+// left a picture out.
+function isDue(got, now) {
+  if (!got) return true;
+  const short = got.error || ((got.tries || 0) < TRIES && got.items.some((_, i) => !got.images[i]));
+  return Boolean(short) && now - got.at > RETRY;
+}
+
 // Reads the pages of the orders not looked up yet, a few each time. One Daybook tab does this at
 // a time; the others see the names through storage.
 export function refreshAmazonOrders(orders) {
@@ -48,7 +57,7 @@ export function refreshAmazonOrders(orders) {
     if (!lock) return;
     const now = Date.now();
     let known = await loadAmazonOrders();
-    const due = wanted.filter((o) => !known[o] || (known[o].error && now - known[o].at > RETRY)).slice(0, PER_RUN);
+    const due = wanted.filter((o) => isDue(known[o], now)).slice(0, PER_RUN);
     if (!due.length) return;
     try {
       await allowFrames(RULE, ['amazon.com']);
@@ -62,13 +71,21 @@ export function refreshAmazonOrders(orders) {
         known = await loadAmazonOrders();
         if (msg?.signedOut) {
           // Not signed in to Amazon here: every page would say so; look again in a while.
-          for (const o of due.slice(i)) known[o] = { at: Date.now(), error: 'Not signed in to amazon.com in this browser' };
+          // Names already read are kept.
+          for (const o of due.slice(i)) known[o] = known[o]?.items ? { ...known[o], at: Date.now() } : { at: Date.now(), error: 'Not signed in to amazon.com in this browser' };
           await local.set(KEY, known);
           break;
         }
-        known[order] = msg?.items?.length
-          ? { at: Date.now(), items: msg.items.slice(0, 8), images: (msg.images || []).slice(0, 8), links: (msg.links || []).slice(0, 8).map((u) => (/^https:\/\/www\.amazon\.com\/dp\/[A-Z0-9]{10}$/.test(u) ? u : '')) }
-          : { at: Date.now(), error: msg ? 'No items on the order page' : 'The order page didn’t load' };
+        const before = known[order];
+        const tries = (before?.tries || 0) + 1;
+        if (msg?.items?.length) {
+          const links = (msg.links || []).slice(0, 8).map((u) => (/^https:\/\/www\.amazon\.com\/dp\/[A-Z0-9]{10}$/.test(u) ? u : ''));
+          // A picture an earlier read found stays if this one misses it.
+          const images = msg.items.slice(0, 8).map((_, n) => msg.images?.[n] || before?.images?.[before.links.indexOf(links[n])] || '');
+          known[order] = { at: Date.now(), items: msg.items.slice(0, 8), images, links, tries };
+        } else {
+          known[order] = before?.items ? { ...before, at: Date.now(), tries } : { at: Date.now(), error: msg ? 'No items on the order page' : 'The order page didn’t load' };
+        }
         await local.set(KEY, known);
       }
     } finally {
