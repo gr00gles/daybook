@@ -20,8 +20,9 @@
   const OTHER_REF = /p13n|sims|^pd_|rhf|sbs|bia|^ci_|^dp_|recs?_/i;
   const refOf = (href) => href.match(/(?:\/ref=|[?&]ref_?=)([^/?&#]+)/)?.[1] || '';
   const asinOf = (a) => (a.getAttribute('href') || '').match(PRODUCT)?.[1] || '';
-  // A picture's address, also when it hasn't loaded yet (Amazon fills some in as they scroll into view).
-  const PIC = /^https:\/\/[^/]*(?:media-amazon|ssl-images-amazon)\.com\/images\/I\//;
+  // A picture's address, also when it hasn't loaded yet (Amazon fills some in as they scroll into
+  // view). Some carry a /W/<name>/images/ step before the /I/.
+  const PIC = /^https:\/\/[^/]*(?:media-amazon|ssl-images-amazon)\.com\/images\/(?:W\/[^/]+\/images\/)?I\//;
   const srcOf = (img) => {
     if (!img) return '';
     const set = (img.getAttribute('srcset') || img.getAttribute('data-srcset') || '').split(',').map((p) => p.trim().split(/\s+/)[0]);

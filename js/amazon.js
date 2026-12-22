@@ -6,9 +6,9 @@
 import { local } from './util.js';
 import { allowFrames, dropFrames, readHidden } from './frames.js';
 
-// v6: pictures taken from the invoice when the order's page gives none; v5: pictures found beside the items' links too (v4 added the items' pages, v3 their pictures;
+// v7: pictures at /images/W/ addresses accepted; v6: pictures taken from the invoice when the order's page gives none; v5: pictures found beside the items' links too (v4 added the items' pages, v3 their pictures;
 // v2 left out the products Amazon suggests).
-const KEY = 'amazon:orders:v6'; // { [order number]: { at, items: [names], images: [urls], links: [urls], tries } or { at, error } }
+const KEY = 'amazon:orders:v7'; // { [order number]: { at, items: [names], images: [urls], links: [urls], tries } or { at, error } }
 const RULE = 4103; // the session rule that lets amazon.com's order pages load in Daybook's frames
 const PER_RUN = 4; // pages read each time, so a new tab isn't kept busy
 const WAIT = 30e3;
@@ -21,7 +21,7 @@ export const isAmazonOrder = (o) => /^\d{3}-\d{7}-\d{7}$/.test(o || '');
 export const loadAmazonOrders = async () => (await local.get(KEY)) || {};
 // An order's printable invoice on amazon.com.
 export const invoiceUrl = (order) => `https://www.amazon.com/gp/css/summary/print.html?orderID=${encodeURIComponent(order)}`;
-local.remove(['amazon:orders', 'amazon:orders:v2', 'amazon:orders:v3', 'amazon:orders:v4', 'amazon:orders:v5']);
+local.remove(['amazon:orders', 'amazon:orders:v2', 'amazon:orders:v3', 'amazon:orders:v4', 'amazon:orders:v5', 'amazon:orders:v6']);
 const pageUrl = (order) => `https://www.amazon.com/gp/your-account/order-details?orderID=${encodeURIComponent(order)}`;
 
 const read = (url, order) => readHidden(url, { type: 'amazon-order', hosts: ['amazon.com'], wait: WAIT, accept: (m) => m.order === order || m.signedOut });
