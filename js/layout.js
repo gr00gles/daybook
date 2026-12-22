@@ -7,14 +7,15 @@
 // Three and four columns each keep their own arrangement and widths; heights are shared. With
 // no count saved, windows at least AUTO_FOUR wide get four, arranged as FOUR. Layouts saved
 // before rev 6 keep only their count: the cards moved to the default board. Rev 7 traded the
-// spots of Markets and Deliveries, so a rev 6 layout comes back with those two swapped (SWAP).
+// spots of Markets and Deliveries, and rev 8 those of Deliveries and NYS jobs, so an older
+// layout comes back with those swapped (SWAPS).
 // Cards are a fixed size: their height comes from the layout, never from what's in them, so
 // they stay put as they refresh. While the columns sit side by side, each column fills the
 // window and its cards split it by SHARE (see split); otherwise each card is its SHARE times
 // UNIT tall. A height set by dragging overrides either. A card with more than fits drops whole
 // items (emails, games, events, list rows) from the end, never a scroll bar. The exception:
-// Unread and Teams, NYS jobs and Today, and Deliveries and the month or the flip card, in one
-// column share their room by how much mail, how many postings or how many packages there are
+// Unread and Teams, NYS jobs and Today or the month, and Deliveries and Today, the month or
+// the flip card, in one column share their room by how much mail, how many postings or how many packages there are
 // (see LEAN).
 // Cards a saved layout doesn't name (a card added in a later version) keep their default spot.
 import { $, $$, esc, showPop, zoom, rectOf } from './util.js';
@@ -22,20 +23,20 @@ import { icon } from './icons.js';
 import { loadSettings, saveSettings, defaultBoard } from './settings.js';
 
 const KEY = 'layout';
-const REV = 7;
+const REV = 8;
 const DEFAULT_WIDTHS = { 3: [1.1, 1.2, 1], 4: [1, 1.3, 1, 0.9] };
-// Three columns are as in newtab.html: Today and NYS jobs, the month and Deliveries, Unread, the
+// Three columns are as in newtab.html: Today and Deliveries, the month and NYS jobs, Unread, the
 // flip card, Markets and Teams. Four give the flip card and Markets a column of their own.
 // Markets sits with the flip card, which can give up room, rather than under the month, which
 // can't: the month and Markets together ran past the bottom of the window.
 const FOUR = {
-  day: ['card-today', 'card-jobs', 'card-notes'],
-  mail: ['card-month', 'card-deliveries'],
+  day: ['card-today', 'card-deliveries', 'card-notes'],
+  mail: ['card-month', 'card-jobs'],
   out: ['card-mail', 'card-teams', 'card-area'],
   more: ['card-flip', 'card-stocks', 'card-news', 'card-youtube'],
 };
-// The two cards rev 7 swapped (see applyLayout).
-const SWAP = ['card-stocks', 'card-deliveries'];
+// The cards each rev swapped (see applyLayout).
+const SWAPS = { 7: ['card-stocks', 'card-deliveries'], 8: ['card-deliveries', 'card-jobs'] };
 const AUTO_FOUR = 1480;
 const MIN_WIDTH = 0.5;
 const MIN_HEIGHT = 140;
@@ -54,10 +55,13 @@ const KEEP = { 'card-jobs': 2, 'card-deliveries': 4, 'card-teams': 2 };
 // all but one line when there's none.
 // With `cap`, the first takes no more than the split gave it: NYS jobs gives Today the room its
 // postings don't need, but never takes any of Today's, and Deliveries the month or the flip card
-// the room its packages don't.
+// the room its packages don't. With `upTo`, the first instead grows with what it holds as far as
+// that other card is tall: Deliveries, up to Markets' height.
 const LEAN = [
   ['card-mail', 'card-teams'],
   ['card-jobs', 'card-today', { cap: true }],
+  ['card-jobs', 'card-month', { cap: true }],
+  ['card-deliveries', 'card-today', { upTo: 'card-stocks' }],
   ['card-deliveries', 'card-month', { cap: true }],
   ['card-deliveries', 'card-flip', { cap: true }],
 ];
@@ -256,13 +260,14 @@ function split(col, cards, room, floors) {
 // Shares out each LEAN pair's room in a column, for pairs with neither height set by dragging.
 // Measured with the cards released.
 function lean(cards, heights, floors) {
-  for (const [first, second, { cap = false } = {}] of LEAN) {
+  for (const [first, second, { cap = false, upTo } = {}] of LEAN) {
     const [a, b] = [first, second].map((id) => cards.findIndex((c) => c.id === id));
     if (a < 0 || b < 0 || layout.heights[first] || layout.heights[second]) continue;
     const room = heights[a] + heights[b];
     // As short as what it holds, even under MIN_HEIGHT (an empty inbox is one line), but not
     // cut below its floor to make room.
-    const own = cap ? Math.min(cards[a].offsetHeight, heights[a]) : cards[a].offsetHeight;
+    const most = upTo ? $(`#${upTo}.fixed`)?.offsetHeight || heights[a] : cap ? heights[a] : Infinity;
+    const own = Math.min(cards[a].offsetHeight, most);
     const h = Math.min(own, room - floors.get(cards[b]));
     if (h < Math.min(own, floors.get(cards[a]))) continue; // no room for both floors: keep the split
     heights[a] = h;
@@ -303,7 +308,10 @@ function fitBoard() {
   const bottom = innerHeight / zoom() - FIT_BOTTOM - ($('#credits')?.offsetHeight || 0);
   // The month back to three events a day (see giveWay), wherever it is.
   for (const c of $$('[data-per-day]')) c.removeAttribute('data-per-day');
-  for (const col of columns()) {
+  // Markets' column first: Deliveries goes by its height (see LEAN).
+  const inOrder = columns().sort((a, b) => Boolean(b.querySelector(':scope > #card-stocks')) - Boolean(a.querySelector(':scope > #card-stocks')));
+  for (const c of $$(BOARD_CARDS)) c.classList.remove('fixed');
+  for (const col of inOrder) {
     const cards = cardsIn(col).filter(shown);
     cardsIn(col).forEach(release);
     const top = rectOf(col).top + scrollY / zoom();
@@ -341,16 +349,16 @@ function watchCards() {
   document.fonts?.ready.then(scheduleFit);
 }
 
-// A saved arrangement ({ column: [card ids] }) with the two SWAP cards in each other's spots,
+// A saved arrangement ({ column: [card ids] }) with a pair of cards in each other's spots,
 // where it has both.
-function swapped(cols) {
+function swapped(cols, pair) {
   if (!cols) return cols;
   const out = Object.fromEntries(Object.entries(cols).map(([key, ids]) => [key, Array.isArray(ids) ? [...ids] : ids]));
-  const [a, b] = SWAP.map((id) => Object.values(out).find((ids) => Array.isArray(ids) && ids.includes(id)));
+  const [a, b] = pair.map((id) => Object.values(out).find((ids) => Array.isArray(ids) && ids.includes(id)));
   if (!a || !b) return out;
-  const [i, j] = [a.indexOf(SWAP[0]), b.indexOf(SWAP[1])];
-  a[i] = SWAP[1];
-  b[j] = SWAP[0];
+  const [i, j] = [a.indexOf(pair[0]), b.indexOf(pair[1])];
+  a[i] = pair[1];
+  b[j] = pair[0];
   return out;
 }
 
@@ -359,19 +367,22 @@ export async function applyLayout() {
   try {
     const saved = (await chrome.storage.sync.get(KEY))[KEY];
     if (saved?.v === 1) layout.count = [3, 4].includes(saved.count) ? saved.count : null;
-    // A rev 6 layout keeps its arrangement with Markets and Deliveries in each other's spots,
-    // and drops any height dragged for those two: it was set for the other spot.
-    const old = saved?.rev === 6;
-    if (saved?.v === 1 && (saved.rev === REV || old))
+    // A layout from rev 6 on keeps its arrangement, with the cards swapped since in each
+    // other's spots, and drops any height dragged for those: it was set for the other spot.
+    if (saved?.v === 1 && saved.rev >= 6 && saved.rev <= REV) {
+      const since = Object.entries(SWAPS).filter(([rev]) => rev > saved.rev).map(([, pair]) => pair);
+      const moved = since.flat();
+      const now = (cols) => since.reduce(swapped, cols);
       layout = {
         ...layout,
         fit: saved.fit !== false,
-        cols: (old ? swapped(saved.cols) : saved.cols) || {},
-        cols4: (old ? swapped(saved.cols4) : saved.cols4) || null,
+        cols: now(saved.cols) || {},
+        cols4: now(saved.cols4) || null,
         widths: saved.widths?.length === 3 ? saved.widths : null,
         widths4: saved.widths4?.length === 4 ? saved.widths4 : null,
-        heights: Object.fromEntries(Object.entries(saved.heights || {}).filter(([id]) => !old || !SWAP.includes(id))),
+        heights: Object.fromEntries(Object.entries(saved.heights || {}).filter(([id]) => !moved.includes(id))),
       };
+    }
   } catch {}
   defaults = Object.fromEntries(allColumns().map((col) => [colKey(col), cardsIn(col).map((c) => c.id)]));
   place(wantedCount());
