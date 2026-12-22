@@ -103,6 +103,16 @@ async function yahoo(symbol, range) {
   throw last;
 }
 
+// What Yahoo knows by a name or part of a symbol, best match first, for the box in Settings.
+export async function searchSymbols(text) {
+  const qs = new URLSearchParams({ q: text, quotesCount: '8', newsCount: '0', listsCount: '0' });
+  const res = await fetch(`${YAHOO[0]}/v1/finance/search?${qs}`, { credentials: 'omit' });
+  if (!res.ok) throw new Error(`Yahoo Finance returned ${res.status}`);
+  return ((await res.json())?.quotes || [])
+    .filter((q) => /^[A-Z0-9.:^=-]{1,20}$/.test(q.symbol || ''))
+    .map((q) => ({ symbol: q.symbol, name: q.longname || q.shortname || '', kind: [q.typeDisp || q.quoteType, q.exchDisp].filter(Boolean).join(' · ') }));
+}
+
 // ---- Finnhub (with a key) ----------------------------------------------------------------
 
 async function finnhub(key, path) {

@@ -19,7 +19,7 @@ import { TICKER_CARDS, TICKER_EXTRAS, tickerMode, tickerModes, onTicker } from '
 import { mountTracking } from './tracking.js';
 import { mountTicker } from './ticker-settings.js';
 import { feedList } from './news.js';
-import { stockSymbols, MAX_SYMBOLS, INDEXES, POPULAR } from './stocks.js';
+import { stockSymbols, MAX_SYMBOLS, INDEXES, POPULAR, searchSymbols } from './stocks.js';
 import { startArranging } from './layout.js';
 
 let draft;
@@ -597,15 +597,71 @@ function mountSymbols(el) {
       ${full
         ? `<p class="hint">That’s the most the card holds (${MAX_SYMBOLS}). Remove one to add another.</p>`
         : `<div class="row sym-add">
-          <label class="field"><span>Add a symbol</span><input type="text" id="s-sym-add" placeholder="AAPL" spellcheck="false" autocomplete="off" maxlength="20"></label>
+          <label class="field"><span>Add a stock, fund or crypto</span><input type="text" id="s-sym-add" placeholder="Apple, VOO, bitcoin…" spellcheck="false" autocomplete="off" maxlength="40" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="s-sym-found"></label>
           <button class="btn small" type="button" data-sym-add-typed>${icon('plus')}Add</button>
         </div>
+        <ul class="sym-found" id="s-sym-found" role="listbox" aria-label="Matches" hidden></ul>
         <p class="hint sym-msg" aria-live="polite">${esc(msg)}</p>
         <div class="sym-popular"><span class="hint">Popular:</span>${POPULAR.filter((s) => !list.includes(s))
           .map((s) => `<button class="chip" type="button" data-sym-add="${s}">${icon('plus')}${s}</button>`)
           .join('')}</div>`}`;
   };
+  // Matches for what's in the box, and the one Enter takes.
+  let found = [];
+  let at = 0;
+  let timer;
+  let asked = '';
+  const box = () => el.querySelector('#s-sym-add');
+  const showFound = (note = '') => {
+    const list = el.querySelector('#s-sym-found');
+    if (!list) return;
+    list.innerHTML = found.length
+      ? found
+          .map((q, i) => `<li role="option" id="s-sym-o${i}" aria-selected="${i === at}" data-sym-found="${i}"><strong>${esc(q.symbol)}</strong><span class="sym-name">${esc(q.name)}</span><span class="sym-kind">${esc(q.kind)}</span></li>`)
+          .join('')
+      : note && `<li class="sym-none">${esc(note)}</li>`;
+    list.hidden = !list.innerHTML;
+    box().setAttribute('aria-expanded', String(!list.hidden));
+    if (found.length) box().setAttribute('aria-activedescendant', `s-sym-o${at}`);
+    else box().removeAttribute('aria-activedescendant');
+  };
+  const closeFound = () => {
+    clearTimeout(timer);
+    asked = '';
+    found = [];
+    showFound();
+  };
+  const search = (text) => {
+    closeFound();
+    if (!text) return;
+    asked = text;
+    timer = setTimeout(async () => {
+      let got = [];
+      let note = 'No matches';
+      try {
+        got = await searchSymbols(text);
+      } catch {
+        note = 'Search isn’t loading. Type the exact symbol and press Add.';
+      }
+      // Answers for what was in the box before are dropped.
+      if (asked !== text) return;
+      found = got;
+      at = Math.max(0, got.findIndex((q) => q.symbol === text.toUpperCase()));
+      showFound(note);
+    }, 250);
+  };
+  // The highlighted match, or else what was typed.
+  const choose = () => {
+    const picked = found[at]?.symbol || box().value;
+    closeFound();
+    add(picked);
+  };
+  el.addEventListener('input', (e) => e.target.id === 's-sym-add' && search(e.target.value.trim()));
+  // Keeps the box focused while a match is clicked.
+  el.addEventListener('mousedown', (e) => e.target.closest('#s-sym-found') && e.preventDefault());
+  el.addEventListener('focusout', (e) => e.target.id === 's-sym-add' && !e.relatedTarget?.closest('[data-sym-add-typed]') && closeFound());
   const add = (raw) => {
+    closeFound();
     const s = String(raw || '').trim().toUpperCase();
     if (!s) return paint();
     if (!/^[A-Z0-9.:^=-]{1,20}$/.test(s)) return paint(`“${raw}” doesn’t look like a symbol.`);
@@ -619,8 +675,10 @@ function mountSymbols(el) {
     const pick = e.target.closest('[data-sym-add]');
     const remove = e.target.closest('[data-sym-remove]');
     const left = e.target.closest('[data-sym-left]');
-    if (pick) add(pick.dataset.symAdd);
-    else if (e.target.closest('[data-sym-add-typed]')) add(el.querySelector('#s-sym-add').value);
+    const match = e.target.closest('[data-sym-found]');
+    if (match) add(found[match.dataset.symFound]?.symbol);
+    else if (pick) add(pick.dataset.symAdd);
+    else if (e.target.closest('[data-sym-add-typed]')) choose();
     else if (remove) {
       draft.stocks.symbols = stockSymbols(draft).filter((s) => s !== remove.dataset.symRemove);
       queueSave();
@@ -635,9 +693,20 @@ function mountSymbols(el) {
     }
   });
   el.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && e.target.id === 's-sym-add') {
+    if (e.target.id !== 's-sym-add') return;
+    if (e.key === 'Enter') {
       e.preventDefault();
-      add(e.target.value);
+      choose();
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && found.length) {
+      e.preventDefault();
+      at = (at + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length;
+      showFound();
+      el.querySelector(`#s-sym-o${at}`)?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Escape' && found.length) {
+      // Closes the matches, not Settings.
+      e.preventDefault();
+      e.stopPropagation();
+      closeFound();
     }
   });
   paint();
