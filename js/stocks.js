@@ -5,7 +5,7 @@
 // stands in for a symbol Yahoo can't give today and tells market holidays apart. Today's quotes
 // refresh every 5 minutes while the US market is open and hourly otherwise; longer charts less
 // often. The ticker always gets today's.
-import { $, esc, cached, hash, errorText, local, sparkline } from './util.js';
+import { $, $$, esc, cached, hash, errorText, local, sparkline } from './util.js';
 import { setTicker, offBoard } from './ticker.js';
 import { logoUrl } from './companies-store.js';
 import { loadLogos } from './stock-logos.js';
@@ -363,6 +363,25 @@ function marketState(data) {
   return m;
 }
 
+// The biggest gain first and the biggest loss last, over the range showing; equal ones keep the
+// watchlist's order, and symbols without a change go to the end.
+const byChange = (quotes) => {
+  const pct = (q) => (q.missing || q.failed || !Number.isFinite(q.pct) ? -Infinity : q.pct);
+  return [...quotes].sort((a, b) => (pct(a) === pct(b) ? 0 : pct(b) - pct(a)));
+};
+
+// Rows that change places slide there. Where each one is, by its symbol:
+const rowTops = () => new Map($$('#stocks-body .tickers > li').map((li) => [li.querySelector('.tk-sym').textContent, li.offsetTop]));
+function slideRows(was) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const now = rowTops();
+  for (const li of $$('#stocks-body .tickers > li')) {
+    const symbol = li.querySelector('.tk-sym').textContent;
+    const by = was.get(symbol) - now.get(symbol);
+    if (by) li.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+  }
+}
+
 function render(data, meta) {
   const body = $('#stocks-body');
   if (!data) {
@@ -382,7 +401,9 @@ function render(data, meta) {
   $('#stocks-state').className = `head-meta${m.isOpen ? ' open' : ''}`;
   $('#stocks-updated').textContent = meta.error ? "couldn't refresh" : data.keyNote ? 'check the Finnhub key' : '';
   $('#stocks-updated').title = data.keyNote ? `${data.keyNote}. It’s in Settings → Markets.` : '';
-  body.innerHTML = `<ol class="tickers">${data.quotes.map((q) => row(q, range)).join('')}</ol>`;
+  const was = rowTops();
+  body.innerHTML = `<ol class="tickers">${byChange(data.quotes).map((q) => row(q, range)).join('')}</ol>`;
+  slideRows(was);
 }
 
 function tickerItems(data) {
