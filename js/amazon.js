@@ -6,9 +6,9 @@
 import { local } from './util.js';
 import { allowFrames, dropFrames, readHidden } from './frames.js';
 
-// v5: pictures found beside the items' links too (v4 added the items' pages, v3 their pictures;
+// v6: pictures taken from the invoice when the order's page gives none; v5: pictures found beside the items' links too (v4 added the items' pages, v3 their pictures;
 // v2 left out the products Amazon suggests).
-const KEY = 'amazon:orders:v5'; // { [order number]: { at, items: [names], images: [urls], links: [urls] } or { at, error } }
+const KEY = 'amazon:orders:v6'; // { [order number]: { at, items: [names], images: [urls], links: [urls] } or { at, error } }
 const RULE = 4103; // the session rule that lets amazon.com's order pages load in Daybook's frames
 const PER_RUN = 4; // pages read each time, so a new tab isn't kept busy
 const WAIT = 30e3;
@@ -20,8 +20,24 @@ export const isAmazonOrder = (o) => /^\d{3}-\d{7}-\d{7}$/.test(o || '');
 export const loadAmazonOrders = async () => (await local.get(KEY)) || {};
 // An order's printable invoice on amazon.com.
 export const invoiceUrl = (order) => `https://www.amazon.com/gp/css/summary/print.html?orderID=${encodeURIComponent(order)}`;
-local.remove(['amazon:orders', 'amazon:orders:v2', 'amazon:orders:v3', 'amazon:orders:v4']);
+local.remove(['amazon:orders', 'amazon:orders:v2', 'amazon:orders:v3', 'amazon:orders:v4', 'amazon:orders:v5']);
 const pageUrl = (order) => `https://www.amazon.com/gp/your-account/order-details?orderID=${encodeURIComponent(order)}`;
+
+const read = (url, order) => readHidden(url, { type: 'amazon-order', hosts: ['amazon.com'], wait: WAIT, accept: (m) => m.order === order || m.signedOut });
+
+// What's in an order, from its page. The invoice shows pictures that page sometimes doesn't
+// give, so it's read too when one is missing.
+async function readOrder(order) {
+  const page = await read(pageUrl(order), order);
+  if (page?.signedOut || (page?.items?.length && page.items.every((_, i) => page.images?.[i]))) return page;
+  const invoice = await read(invoiceUrl(order), order);
+  if (!page?.items?.length) return invoice?.items?.length ? invoice : page;
+  const images = page.items.map((_, i) => {
+    const at = page.links?.[i] ? invoice?.links?.indexOf(page.links[i]) ?? -1 : -1;
+    return page.images?.[i] || invoice?.images?.[at] || '';
+  });
+  return { ...page, images };
+}
 
 // Reads the pages of the orders not looked up yet, a few each time. One Daybook tab does this at
 // a time; the others see the names through storage.
@@ -42,7 +58,7 @@ export function refreshAmazonOrders(orders) {
     }
     try {
       for (const [i, order] of due.entries()) {
-        const msg = await readHidden(pageUrl(order), { type: 'amazon-order', hosts: ['amazon.com'], wait: WAIT, accept: (m) => m.order === order || m.signedOut });
+        const msg = await readOrder(order);
         known = await loadAmazonOrders();
         if (msg?.signedOut) {
           // Not signed in to Amazon here: every page would say so; look again in a while.
