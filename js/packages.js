@@ -691,8 +691,9 @@ function withItems(d) {
   const n = d.count || got.items.length;
   const names = got.items.slice(0, n);
   const links = (got.links || []).slice(0, n);
-  // An item whose picture the order page didn't give gets the one Amazon keeps by its product id.
-  const images = names.map((_, i) => got.images?.[i] || asinPicture(links[i]));
+  // An item whose picture the order page didn't give gets the email's, when it's the only item in
+  // the box, or else the one Amazon keeps by its product id (often blank, so it comes last).
+  const images = names.map((_, i) => got.images?.[i] || (names.length === 1 && d.picture) || asinPicture(links[i]));
   const brands = [...new Set(names.map(brandOf))];
   // Brands are short: up to two by name ("Attwood, Mr. Heater"), the rest counted.
   const title =
