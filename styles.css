@@ -877,8 +877,8 @@ kbd {
 /* The tab names the card showing, so its own title goes, and so does a head left with nothing
    in it. Notes and Headlines lose their heads whole: Headlines shows the topic last picked on
    its card. */
-.flip-deck > .flip-face > .card-head > :is(h2, .card-mark, .card-set) { display: none; }
-.flip-deck > .flip-face > .card-head:not(:has(> :not(h2, .card-mark, .card-set):not(:empty))),
+.flip-deck > .flip-face > .card-head > :is(h2, .card-set) { display: none; }
+.flip-deck > .flip-face > .card-head:not(:has(> :not(h2, .card-set):not(:empty))),
 .flip-deck > #card-notes > .card-head,
 .flip-deck > #card-news > .card-head { display: none; }
 .card-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 10px; min-height: 28px; }
@@ -890,8 +890,8 @@ kbd {
   font: 650 17.5px/1.2 var(--font-display);
   letter-spacing: -0.015em;
 }
-/* The card's icon, on a tile of the highlight color. */
-.card-mark {
+/* An icon on a tile of the highlight color, on each row of the jump box. */
+.jump-mark {
   flex: none;
   align-self: center;
   display: grid;
@@ -902,8 +902,7 @@ kbd {
   background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 9%, transparent));
   color: var(--accent);
 }
-.card-mark .ui-icon { width: 15px; height: 15px; }
-.card-head:has(> .card-mark) { align-items: center; }
+.jump-mark .ui-icon { width: 15px; height: 15px; }
 /* A card's title opens its settings (app.js): on hover it takes the accent color, and a gear
    slides out beside it, which takes no room until then. */
 .card-title { cursor: pointer; transition: color .12s ease; }

@@ -64,9 +64,8 @@ $('#jump-btn').setAttribute('aria-keyshortcuts', mac ? 'Meta+K' : 'Control+K');
 
 // ---- Card titles ---------------------------------------------------------
 // A card's title opens its own part of Settings, with a gear beside it while the pointer is on it
-// (the flip card has a gear of its own for the card showing; flipcard.js), and its icon sits in
-// front. Both are beside the title rather than in it, since Today's and the month's titles
-// rewrite their text.
+// (the flip card has a gear of its own for the card showing; flipcard.js). The gear sits after
+// the title rather than in it, since Today's and the month's titles rewrite their text.
 
 function linkTitles() {
   for (const c of Object.values(TICKER_CARDS)) {
@@ -76,7 +75,6 @@ function linkTitles() {
     h2.classList.add('card-title');
     h2.dataset.openSettings = c.settings;
     h2.title = name;
-    h2.insertAdjacentHTML('beforebegin', `<span class="card-mark" aria-hidden="true">${icon(c.icon)}</span>`);
     h2.insertAdjacentHTML('afterend', `<button class="card-set" type="button" data-open-settings="${esc(c.settings)}" title="${esc(name)}" aria-label="${esc(name)}">${icon('gear')}</button>`);
   }
 }
