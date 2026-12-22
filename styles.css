@@ -2310,6 +2310,8 @@ a.chip:hover { background: var(--fill-2); }
   isolation: isolate;
 }
 .ticker[hidden] { display: none; }
+.ticker > .nw-alert { order: 0; flex: none; max-width: 40%; height: min(var(--tkr-h), 34px); padding-block: 0; }
+.ticker > .nw-alert[hidden] { display: none; }
 .tkr-strip {
   flex: 1;
   min-width: 0;

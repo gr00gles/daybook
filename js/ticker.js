@@ -160,6 +160,16 @@ function itemHtml(n, copy, mixed) {
   return `<span class="tkr-item">${inner}</span>`;
 }
 
+// While the ticker is up, the weather alert's chip sits at its right end, so the chip doesn't
+// make the top band taller; without a ticker it stays above the conditions.
+function dockAlert(box) {
+  const chip = $('#nw-alert');
+  if (!chip) return;
+  if (box.hidden) {
+    if (chip.parentElement === box) $('.now-weather').prepend(chip);
+  } else if (chip.parentElement !== box) box.append(chip);
+}
+
 function paint() {
   if (!settings || !wired) return;
   const now = new Date();
@@ -171,6 +181,7 @@ function paint() {
   const box = $('#ticker');
   const hide = !cards.length && !items.length;
   if (box.hidden !== hide) box.hidden = hide;
+  dockAlert(box);
   const strip = $('#ticker-strip');
   // Two copies, so the strip can wrap around without a gap; the second is out of the tab order.
   const run = (copy) => items.map((n) => itemHtml(n, copy, keys.length > 1)).join('');
