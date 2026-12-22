@@ -7,6 +7,8 @@
 // often. The ticker always gets today's.
 import { $, esc, cached, hash, errorText, local, sparkline } from './util.js';
 import { setTicker, offBoard } from './ticker.js';
+import { logoUrl } from './companies-store.js';
+import { loadLogos } from './stock-logos.js';
 
 const YAHOO = ['https://query1.finance.yahoo.com', 'https://query2.finance.yahoo.com'];
 const FINNHUB = 'https://finnhub.io/api/v1';
@@ -240,15 +242,32 @@ function tip(q, range) {
 // A company's name without the legal tail: "Meta Platforms, Inc." is "Meta Platforms".
 const shortName = (name) => name.replace(/(?:,?\s+(?:inc|incorporated|corp|corporation|co|company|ltd|limited|plc|holdings?|group|trust|etf|pbc|class [a-c]|common stock)\b\.?)+\s*$/i, '');
 
-// A row: the symbol, the name, the chart, the price and the change in percent. The change in
+// Where Yahoo has no logo (or can't be asked), the icon of the company's own site.
+const SITES = {
+  AAPL: 'apple.com', MSFT: 'microsoft.com', NVDA: 'nvidia.com', AMZN: 'amazon.com', GOOGL: 'google.com', GOOG: 'google.com',
+  META: 'meta.com', TSLA: 'tesla.com', 'BRK-B': 'berkshirehathaway.com', NFLX: 'netflix.com', AMD: 'amd.com',
+  SPY: 'ssga.com', DIA: 'ssga.com', QQQ: 'invesco.com', VOO: 'vanguard.com', VTI: 'vanguard.com',
+};
+let logos = {}; // symbol -> Yahoo's logo for it (stock-logos.js)
+
+// The logo, over the symbol's first letter, which shows when there's none or it doesn't load.
+function logo(symbol) {
+  const src = logos[symbol] || (SITES[symbol] ? logoUrl(SITES[symbol]) : '');
+  return `<span class="tk-logo" aria-hidden="true">${esc(symbol.replace(/^\^/, '').charAt(0))}${
+    src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : ''
+  }</span>`;
+}
+
+// A row: the logo, the symbol, the name, the chart, the price and the change in percent. The change in
 // money, the ranges, the previous close and the name in full are in its tooltip.
 function row(q, range) {
   if (q.missing || q.failed) {
     const why = q.failed ? 'Couldn’t load right now' : q.note || 'No quote for this symbol';
-    return `<li><a class="tk missing" href="${esc(quoteUrl(q.symbol))}"><span class="tk-sym">${esc(q.symbol)}</span><span class="tk-none">${esc(why)}</span></a></li>`;
+    return `<li><a class="tk missing" href="${esc(quoteUrl(q.symbol))}">${logo(q.symbol)}<span class="tk-sym">${esc(q.symbol)}</span><span class="tk-none">${esc(why)}</span></a></li>`;
   }
   const sign = { up: '+', down: '−' }[dirOf(q)] || '';
   return `<li><a class="tk ${dirOf(q)}" href="${esc(quoteUrl(q.symbol))}" title="${esc(tip(q, range))}">
+    ${logo(q.symbol)}
     <span class="tk-sym">${esc(q.symbol)}</span>
     <span class="tk-name">${esc(shortName(q.name || ''))}</span>
     <span class="tk-chart" aria-hidden="true">${chart(q, range)}</span>
@@ -353,6 +372,8 @@ function load(r, force) {
 let wired = false;
 function wire() {
   wired = true;
+  // A logo that doesn't load leaves the letter showing.
+  $('#stocks-body').addEventListener('error', (e) => e.target.matches?.('.tk-logo img') && e.target.remove(), true);
   $('#stocks-ranges').addEventListener('click', (e) => {
     const b = e.target.closest('[data-range]');
     if (!b || b.dataset.range === range) return;
@@ -377,6 +398,12 @@ export async function refreshStocks(S, force = false) {
     local.remove('cache:stocks'); // the one list Markets kept before it had ranges
   }
   paintTabs();
+  // Logos come when they come; the rows are redrawn with them.
+  loadLogos(stockSymbols(S)).then((found) => {
+    if (JSON.stringify(found) === JSON.stringify(logos)) return;
+    logos = found;
+    load(range, false);
+  });
   load('1d', force);
   if (range !== '1d') load(range, force);
 }
