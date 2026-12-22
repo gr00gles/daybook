@@ -97,7 +97,7 @@ function paint() {
   list.innerHTML = found
     .map(
       (x, i) => `<li class="jump-row" id="jump-${i}" role="option" aria-selected="${i === at}" data-i="${i}">
-      <span class="card-mark">${icon(x.icon)}</span>
+      <span class="jump-mark">${icon(x.icon)}</span>
       <span class="jump-text"><span class="jump-title">${esc(x.title)}</span>${x.note ? `<span class="jump-note">${esc(x.note)}</span>` : ''}</span>
       <span class="jump-kind">${esc(x.kind)}</span></li>`,
     )
