@@ -317,7 +317,7 @@ ${showBlock('weather')}
 ${showBlock('stocks')}
   <section id="set-stocks">
     <h3>Your watchlist</h3>
-    <p class="hint">Up to ${MAX_SYMBOLS} stocks, funds or other symbols, as Yahoo Finance writes them (BRK-B, ^GSPC, BTC-USD). Each gets a line with its name, a small chart, price and change. The tabs on the card show the day, 5 days, a month, 6 months or a year.</p>
+    <p class="hint">Up to ${MAX_SYMBOLS} stocks, funds or other symbols, as Yahoo Finance writes them (BRK-B, ^GSPC, BTC-USD). Each gets a line with its name, a small chart, price and change. The tabs on the card show the day, 5 days, a month, 6 months or a year, with the biggest gain at the top. The order here is the one the ticker uses.</p>
     <div id="sheet-symbols"></div>
   </section>
   <section id="set-indexes">

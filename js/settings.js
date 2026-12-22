@@ -114,7 +114,7 @@ const DEFAULTS = {
   youtube: { hideShorts: true },
   flip: { every: 20 }, // seconds between turns of the flip card; 0 turns only by hand
   travel: { buffer: 5, tomtomKey: '' }, // minutes of slack before leaving; TomTom adds live traffic
-  // Markets: the watchlist, the indexes along the top of the card (stocks.js INDEXES), an optional
+  // Markets: the watchlist, the indexes in the ticker (stocks.js INDEXES), an optional
   // Finnhub key (a stand-in when Yahoo Finance can't be reached), and what goes in the ticker:
   // the symbols (null for all) and whether the indexes do.
   stocks: { key: '', symbols: ['SPY', 'QQQ', 'DIA'], indexes: ['^GSPC', '^IXIC', '^DJI'], ticker: null, tickerIndexes: true },
