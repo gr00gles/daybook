@@ -8,6 +8,7 @@ import { $, esc, safeUrl, relTime, startOfDay, addDays, local } from './util.js'
 import { setTicker } from './ticker.js';
 import { loadTracking, refreshTracking, onTracking, trackedState, carrierOf, dateIn, PAGES } from './tracking.js';
 import { lastShippingMail } from './shipmail.js';
+import { itemName, boxName } from './itemname.js';
 import { loadAmazonOrders, refreshAmazonOrders, onAmazonOrders, isAmazonOrder, invoiceUrl } from './amazon.js';
 import { icon } from './icons.js';
 import { domainOf, logoUrl } from './companies-store.js';
@@ -682,7 +683,7 @@ function brandOf(name) {
 }
 
 // An Amazon package with what its order page says is in it, in place of the emails' category:
-// its brands as the title, the full names (items) and pictures (images) for the Deliveries page,
+// what the items are as the title (itemname.js), the full names (items) and pictures (images) for the Deliveries page,
 // and the first picture as its own. An order can come in several boxes: the emails say how many
 // items are in this one.
 function withItems(d) {
@@ -694,10 +695,7 @@ function withItems(d) {
   // An item whose picture the order page didn't give gets the email's, when it's the only item in
   // the box, or else the one Amazon keeps by its product id (often blank, so it comes last).
   const images = names.map((_, i) => got.images?.[i] || (names.length === 1 && d.picture) || asinPicture(links[i]));
-  const brands = [...new Set(names.map(brandOf))];
-  // Brands are short: up to two by name ("Attwood, Mr. Heater"), the rest counted.
-  const title =
-    brands.length === 1 ? (names.length > 1 ? `${brands[0]}, ${names.length} items` : brands[0]) : `${brands.slice(0, 2).join(', ')}${brands.length > 2 ? ` and ${brands.length - 2} more` : ''}`;
+  const title = boxName(names.map((n) => itemName(n, brandOf(n))));
   return { ...d, items: names, images, links, title, picture: images.find(Boolean) || d.picture };
 }
 
