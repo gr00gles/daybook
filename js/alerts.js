@@ -127,7 +127,7 @@ function render() {
 // The chip names one alert at a time, the most severe first, and moves on to the next every few
 // seconds, holding still under the pointer or the keyboard. The names are stacked on one spot,
 // so the chip stays as wide as the longest and nothing beside it moves.
-const TURN = 4000;
+const TURN = 7000;
 let showing = ''; // the id of the alert it names
 let named = '';
 let timer;
