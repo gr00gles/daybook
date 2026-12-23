@@ -744,7 +744,9 @@ kbd {
   cursor: pointer;
 }
 .nw-alert .ui-icon { width: 17px; height: 17px; color: var(--st); }
-.nw-alert span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-names { display: grid; min-width: 0; }
+.nw-names > span { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; opacity: 0; transition: opacity .3s ease; }
+.nw-names > span.on { opacity: 1; }
 .nw-alert:hover { background: color-mix(in srgb, var(--st) 24%, var(--glass-strong)); }
 
 .moon { display: flex; align-items: center; gap: 10px; padding-left: 2px; }

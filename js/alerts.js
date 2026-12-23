@@ -104,7 +104,6 @@ function render() {
     list.map((a) => ({ tag: 'Alert', title: a.event, meta: until(a).trim(), tone: 'down', href: nws, newTab: true })),
   );
   const html = list
-    .slice(0, 3)
     .map(
       (a, i) => `<details class="wx-alert s-${SEVERITY[a.severity] || 'minor'}" id="wx-alert-${i}" data-id="${esc(a.id)}">
           <summary>${icon('alert')}<span><strong>${esc(a.event)}</strong>${esc(until(a))}</span></summary>
@@ -122,14 +121,44 @@ function render() {
     for (const d of box.querySelectorAll('details')) d.open = open.has(d.dataset.id);
     painted = html;
   }
-  if (chip) {
-    const top = list[0];
-    chip.hidden = !top;
-    if (top) {
-      chip.className = `nw-alert s-${SEVERITY[top.severity] || 'minor'}`;
-      chip.innerHTML = `${icon('alert')}<span>${esc(top.event)}${list.length > 1 ? ` +${list.length - 1}` : ''}</span>`;
-    }
+  if (chip) paintChip(chip, list);
+}
+
+// The chip names one alert at a time, the most severe first, and moves on to the next every few
+// seconds, holding still under the pointer or the keyboard. The names are stacked on one spot,
+// so the chip stays as wide as the longest and nothing beside it moves.
+const TURN = 4000;
+let showing = ''; // the id of the alert it names
+let named = '';
+let timer;
+
+function paintChip(chip, list) {
+  chip.hidden = !list.length;
+  if (!list.length) return;
+  const more = list.length > 1 ? ` +${list.length - 1}` : '';
+  const html = `${icon('alert')}<span class="nw-names">${list.map((a) => `<span>${esc(a.event)}${more}</span>`).join('')}</span>`;
+  if (html !== named) {
+    chip.innerHTML = html;
+    chip.setAttribute('aria-label', `Weather alerts: ${list.map((a) => a.event).join(', ')}`);
+    named = html;
+    // From here, so the first one gets its full turn on a new tab.
+    clearInterval(timer);
+    timer = setInterval(nextAlert, TURN);
   }
+  showAlert(chip, Math.max(0, list.findIndex((a) => a.id === showing)));
+}
+
+function showAlert(chip, at) {
+  const a = current.list[at];
+  showing = a.id;
+  chip.className = `nw-alert s-${SEVERITY[a.severity] || 'minor'}`;
+  for (const [i, el] of [...chip.querySelector('.nw-names').children].entries()) el.classList.toggle('on', i === at);
+}
+
+function nextAlert() {
+  const chip = $('#nw-alert');
+  if (chip.hidden || document.hidden || current.list.length < 2 || chip.matches(':hover, :focus-visible')) return;
+  showAlert(chip, (current.list.findIndex((a) => a.id === showing) + 1) % current.list.length);
 }
 
 let wanted = '';
@@ -163,9 +192,11 @@ export function refreshAlerts(S, weather, force = false) {
 
 export function initAlerts() {
   $('#nw-alert')?.addEventListener('click', () => {
-    const first = $('#wx-alert-0');
-    if (!first) return;
+    // Opens on the alert it names.
+    const alert = $(`#wx-alert-${Math.max(0, current.list.findIndex((a) => a.id === showing))}`);
+    if (!alert) return;
     openWeekWeather();
-    first.open = true;
+    alert.open = true;
+    alert.scrollIntoView({ block: 'nearest' });
   });
 }
